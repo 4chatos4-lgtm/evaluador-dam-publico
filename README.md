@@ -1,6 +1,6 @@
 # Evaluador DAM · Corrección local con Ollama, Moodle y LOMLOE
 
-Sistema local en Python (sin dependencias obligatorias) para descargar, corregir y calificar entregas del alumnado de **1º y 2º de DAM** con modelos locales de **Ollama** (`qwen2.5-coder:32b` por defecto, con soporte de `OLLAMA_MODEL` y modelo multimodal opcional para capturas), generando informes PDF en texto plano natural, paquetes listos para subir a Moodle, cuadernos acumulados LOMLOE (RA/CE) y Situaciones de Aprendizaje (SdA) de repaso y ampliación.
+Sistema local en Python (sin dependencias obligatorias) para descargar, corregir y calificar entregas del alumnado de **1º y 2º de DAM** de forma automática, con modelos locales de Ollama (`qwen2.5-coder:32b` por defecto, con soporte de `OLLAMA_MODEL` y modelo multimodal opcional para capturas), generando informes PDF en texto plano natural, retroalimentación lista para subir a Moodle, cuadernos acumulados LOMLOE (RA/CE) y Situaciones de Aprendizaje (SdA) de repaso y ampliación.
 
 ## Características principales
 
