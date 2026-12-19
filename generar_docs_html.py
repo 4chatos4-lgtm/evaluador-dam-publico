@@ -226,6 +226,7 @@ PAGINAS_MD: list[tuple[str, str, str]] = [
 MAPA_ENLACES_MD: dict[str, str] = {
     "README.md": "index.html",
     "docs/html/index.html": "index.html",
+    "html/index.html": "index.html",
     "docs/INSTALACION.md": "instalacion.html",
     "INSTALACION.md": "instalacion.html",
     "docs/MANUAL_USUARIO.md": "manual_usuario.html",

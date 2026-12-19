@@ -33,7 +33,7 @@ flowchart LR
 | Archivo | Responsabilidad principal |
 |---|---|
 | `evaluador.py` | Orquestador CLI: perfiles `rapido`/`profundo`, generación/carga de `rubrica_tarea.json`, auditoría selectiva de 2ª pasada y generación de salidas. |
-| `ollama_client.py` | Cliente HTTP sin dependencias para `/api/chat` y `/api/tags`, `keep_alive` en raíz del payload, presupuesto estricto de `num_ctx=8192`, `timeout=600s`, auto-escalado ante OOM/timeout y fallback de visión (`OLLAMA_VISION_MODEL`). |
+| `ollama_client.py` | Cliente HTTP sin dependencias para `/api/chat` y `/api/tags`, `keep_alive` en raíz del payload, presupuesto estricto de `num_ctx` (`8192` por defecto; `12288` en perfil `profundo`), `timeout=600s`, auto-escalado ante OOM/timeout y fallback de visión (`OLLAMA_VISION_MODEL`). |
 | `lector_entregas.py` | Recorre entregas de alumnos (código, `.pdf`, `.docx`, `.odt`, imágenes, `.zip`, `.rar`/`.7z`) con protección contra *ZIP-slip*, *ZIP-bombs* y enlaces simbólicos. |
 | `pdf_extractor.py` | Extracción híbrida de PDFs: `PyMuPDF (fitz)` opcional (texto ordenado + renderizado selectivo a PNG) con parser completo en Python puro como respaldo. |
 | `pdf_report.py` | Generador de PDFs en Python puro (formato por defecto `texto_plano` limpio para el alumno) y guardado del archivo hermano `*_retroalimentacion.txt`. |
@@ -52,6 +52,7 @@ flowchart LR
 | `sincronizar_drive.py` | Copia incremental a Google Drive mediante el CLI `gdrive` excluyendo credenciales y cachés. |
 | `preparar_practica.py` | Crea `config_practica.json` y lanzador `.bat` para prácticas locales fuera de Moodle. |
 | `smoke_test_ollama.py` | Script de diagnóstico sin modificar datos reales: verifica conectividad `/api/tags`, disponibilidad del modelo objetivo, latencia y `tok/s` en `/api/chat` con salida JSON válida. |
+| `generar_docs_html.py` | Generador sin dependencias del sitio estático navegable `docs/html/` (guías Markdown, API Python vía `ast`, JSDoc y Javadoc con buscador offline). |
 | `test_evaluador.py` | Suite de 32 pruebas unitarias e integración con servidores mock locales (Moodle y Ollama). |
 
 ## 3. Contratos de archivos principales

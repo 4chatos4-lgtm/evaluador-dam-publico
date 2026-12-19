@@ -26,10 +26,11 @@
     <div class="breadcrumbs"><a href="../index.html">Inicio</a> / <a href="index.html">API</a> / panel_web.py</div>
     <article class="doc-card">
       <h1><span class="badge badge-py">Python</span>panel_web.py</h1>
-<pre class="symbol-doc" style="background:#eff6ff;color:#1e293b;border-left:4px solid #2563eb;">Servidor local HTML para el Panel Central del Evaluador DAM.
+<pre class="symbol-doc" style="background:#eff6ff;color:#1e293b;border-left:4px solid #2563eb;">Servidor local o remoto en VPN HTML para el Panel Central del Evaluador DAM.
 
-Sirve `menu_central.html` exclusivamente en `127.0.0.1` (localhost) y permite
-lanzar todas las acciones del proyecto desde el navegador con salida en vivo,
+Sirve `menu_central.html` en `127.0.0.1` (localhost) por defecto —o en una IP
+privada con HTTP Basic Auth obligatoria fuera de loopback— y permite lanzar
+todas las acciones del proyecto desde el navegador con salida en vivo,
 protegido con token CSRF por sesión y lista blanca estricta de acciones.
 
 Uso:
@@ -37,11 +38,11 @@ Uso:
   python panel_web.py --no-browser # Arranca sin abrir navegador automáticamente
   python panel_web.py --puerto 8770</pre>
 <h2>Clases</h2>
-<div class="symbol-card" id="class-Job"><div class="symbol-sig">class Job</div><p class="symbol-doc">Representa un proceso lanzado desde el Panel Central con su salida acumulada en vivo.</p><div class="meta-line">panel_web.py:284</div>
+<div class="symbol-card" id="class-Job"><div class="symbol-sig">class Job</div><p class="symbol-doc">Representa un proceso lanzado desde el Panel Central con su salida acumulada en vivo.</p><div class="meta-line">panel_web.py:285</div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="Job-agregar"><div class="symbol-sig">def agregar(self, texto: str) -&gt; None</div><p class="symbol-doc">Sin descripción.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="Job-snapshot"><div class="symbol-sig">def snapshot(self) -&gt; dict[str, Any]</div><p class="symbol-doc">Sin descripción.</p></div>
 </div>
-<div class="symbol-card" id="class-GestorTrabajos"><div class="symbol-sig">class GestorTrabajos</div><p class="symbol-doc">Administra el ciclo de vida (inicio, consulta y detención) de subprocesos del Panel HTML.</p><div class="meta-line">panel_web.py:316</div>
+<div class="symbol-card" id="class-GestorTrabajos"><div class="symbol-sig">class GestorTrabajos</div><p class="symbol-doc">Administra el ciclo de vida (inicio, consulta y detención) de subprocesos del Panel HTML.</p><div class="meta-line">panel_web.py:317</div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="GestorTrabajos-iniciar"><div class="symbol-sig">def iniciar(self, cmd: list[str], cwd: Path | None=None, etiqueta: str=&#x27;&#x27;) -&gt; Job</div><p class="symbol-doc">Sin descripción.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="GestorTrabajos-obtener"><div class="symbol-sig">def obtener(self, job_id: str) -&gt; Job | None</div><p class="symbol-doc">Sin descripción.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="GestorTrabajos-detener"><div class="symbol-sig">def detener(self, job_id: str) -&gt; bool</div><p class="symbol-doc">Sin descripción.</p></div>
@@ -60,8 +61,8 @@ Returns:
     Tupla ``(servidor, token_csrf)``.
 
 Raises:
-    ValueError: Si se intenta escuchar fuera de localhost sin credenciales Basic Auth.</p><div class="meta-line">panel_web.py:751</div></div>
-<div class="symbol-card" id="fn-main"><div class="symbol-sig">def main() -&gt; int</div><p class="symbol-doc">Sin descripción.</p><div class="meta-line">panel_web.py:944</div></div>
+    ValueError: Si se intenta escuchar fuera de localhost sin credenciales Basic Auth.</p><div class="meta-line">panel_web.py:752</div></div>
+<div class="symbol-card" id="fn-main"><div class="symbol-sig">def main() -&gt; int</div><p class="symbol-doc">Sin descripción.</p><div class="meta-line">panel_web.py:945</div></div>
     </article>
   </main>
 </div>

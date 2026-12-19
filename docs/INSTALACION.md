@@ -19,7 +19,7 @@ git clone <URL_DE_TU_REPOSITORIO_PRIVADO> evaluador-dam
 cd evaluador-dam
 ```
 
-## 3. Instalar Ollama y el modelo multimodal
+## 3. Instalar Ollama y el modelo principal (y visión opcional)
 
 1. Instala Ollama desde [https://ollama.com](https://ollama.com).
 2. Descarga el modelo principal por defecto (y opcionalmente un modelo multimodal para entregas con capturas):
@@ -100,3 +100,5 @@ python test_evaluador.py
 ```
 
 El resultado esperado es `Ran 32 tests ... OK`.
+
+La documentación completa y la referencia de API navegable están disponibles en [docs/html/index.html](html/index.html) (puedes regenerarla tras cambios en código o guías con `python generar_docs_html.py`).

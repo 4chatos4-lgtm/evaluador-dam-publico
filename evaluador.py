@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluador automático de ejercicios de alumnos de 1º de DAM con Ollama.
+"""Evaluador automático de ejercicios de alumnos de 1º y 2º de DAM con Ollama.
 
 Lee una carpeta raíz que contiene una subcarpeta por alumno, evalúa cada trabajo
 usando un modelo local de Ollama según un enunciado y una rúbrica, y genera:

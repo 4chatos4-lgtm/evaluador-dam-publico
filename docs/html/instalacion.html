@@ -32,7 +32,7 @@
 <h2 id="2-descargar-el-repositorio">2. Descargar el repositorio</h2>
 <pre><code class="language-bash">git clone &lt;URL_DE_TU_REPOSITORIO_PRIVADO&gt; evaluador-dam
 cd evaluador-dam</code></pre>
-<h2 id="3-instalar-ollama-y-el-modelo-multimodal">3. Instalar Ollama y el modelo multimodal</h2>
+<h2 id="3-instalar-ollama-y-el-modelo-principal-y-visi-n-opcional">3. Instalar Ollama y el modelo principal (y visión opcional)</h2>
 <ol><li>Instala Ollama desde <a href="https://ollama.com" target="_blank" rel="noopener">https://ollama.com</a>.</li><li>Descarga el modelo principal por defecto (y opcionalmente un modelo multimodal para entregas con capturas):</li></ol>
 <pre><code class="language-bash">   ollama pull qwen2.5-coder:32b
    # Opcional para capturas/imágenes:
@@ -65,6 +65,7 @@ python programar_tarea_windows.py --probar</code></pre>
 <p>Ejecuta la suite completa de pruebas unitarias:</p>
 <pre><code class="language-bash">python test_evaluador.py</code></pre>
 <p>El resultado esperado es <code>Ran 32 tests ... OK</code>.</p>
+<p>La documentación completa y la referencia de API navegable están disponibles en <a href="index.html">docs/html/index.html</a> (puedes regenerarla tras cambios en código o guías con <code>python generar_docs_html.py</code>).</p>
     </article>
   </main>
 </div>

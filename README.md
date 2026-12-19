@@ -4,7 +4,7 @@ Sistema local en Python (sin dependencias obligatorias) para descargar, corregir
 
 ## Características principales
 
-- **Evaluación multimodal local:** analiza código fuente (Java, Python, SQL, HTML/CSS/JS, XML, Bash), documentos `.pdf`, `.docx`, `.odt`, imágenes sueltas y archivos `.zip`/`.rar`/`.7z`.
+- **Evaluación local de código, documentos e imágenes:** analiza código fuente (Java, Python, SQL, HTML/CSS/JS, XML, Bash), documentos `.pdf`, `.docx`, `.odt`, imágenes sueltas (con modelo multimodal opcional vía `OLLAMA_VISION_MODEL`) y archivos `.zip`/`.rar`/`.7z`.
 - **Lectura híbrida de PDFs:** usa `PyMuPDF (fitz)` opcionalmente (texto en orden de lectura + renderizado selectivo a PNG de páginas con capturas o diagramas) con respaldo automático en Python puro.
 - **Perfiles de inferencia:** perfil `rapido` (`8K ctx`, sin pensamiento, optimizado para `qwen2.5-coder:32b` híbrido) y perfil `profundo` (`12K ctx` + razonamiento) para la tarea programada nocturna.
 - **Ficha de corrección por tarea (`rubrica_tarea.json`):** adapta automáticamente la rúbrica del módulo al enunciado concreto antes de corregir al primer alumno y permite editarla desde el Panel HTML.

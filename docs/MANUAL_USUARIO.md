@@ -46,14 +46,20 @@ En el bloque **2. Evaluación local y preparación de prácticas**, selecciona c
 # Evaluar una carpeta local usando una plantilla de módulo DAM
 python evaluador.py --plantilla sge --enunciado enunciado.md --entregas entregas --salida informes_evaluacion --paquete-moodle
 
-# Evaluar en modo profundo (20K ctx + razonamiento) solo a un alumno concreto
-python evaluador.py --plantilla si --enunciado enunciado.md --entregas entregas --salida informes_evaluacion --perfil profundo --solo "Jose Maria"
+# Evaluar en modo profundo (12K ctx + razonamiento) solo a un alumno concreto
+python evaluador.py --plantilla si --enunciado enunciado.md --entregas entregas --salida informes_evaluacion --perfil profundo --solo "Ana Garcia"
 
 # Inspeccionar qué texto e imágenes se extraen de cada alumno sin llamar a Ollama
 python evaluador.py --entregas entregas --inspeccionar
 
 # Reevaluar una tarea concreta de Moodle por su ID (forzando actualización)
-python moodle_auto.py --tarea 16184 --forzar --incluir-antiguas --perfil profundo
+python moodle_auto.py --tarea 1001 --forzar --incluir-antiguas --perfil profundo
+
+# Comprobar conectividad, modelo activo y velocidad real en Ollama (sin tocar datos)
+python smoke_test_ollama.py
+
+# Regenerar la documentación técnica navegable en HTML (docs/html/index.html)
+python generar_docs_html.py
 
 # Preparar una carpeta de práctica local fuera de Moodle
 python preparar_practica.py --modulo di --enunciado practica_ui.pdf
@@ -69,8 +75,10 @@ python preparar_practica.py --modulo di --enunciado practica_ui.pdf
 
 | Problema | Causa habitual | Solución |
 |---|---|---|
-| `Ollama no responde en puerto 11434` | El servicio Ollama no está arrancado o el PC GPU está apagado | Abre Ollama en Windows o pulsa **Despertar PC GPU (Wake-on-LAN)** en el panel |
+| `Ollama no responde en puerto 11434` | El servicio Ollama no está arrancado o el PC GPU está apagado | Abre Ollama en Windows, ejecuta `python smoke_test_ollama.py` o pulsa **Despertar PC GPU (Wake-on-LAN)** en el panel |
 | Error `out of memory` / `CUDA error` | VRAM justa al cargar contexto largo con muchas imágenes | El cliente reduce `num_ctx` automáticamente en el reintento; si persiste, cierra apps con GPU o usa perfil `rapido` |
 | PDF marcado como `REVISION_MANUAL` | PDF escaneado, vectorial (*Print to PDF*) o archivo dañado | Instala `python -m pip install pymupdf` y pulsa **Reevaluar alumno** en el bloque de alertas |
 | `PermissionError` al reevaluar un alumno en Windows | El PDF antiguo sigue abierto en un visor PDF | Cierra la pestaña del PDF en el visor y vuelve a pulsar **Reevaluar alumno** |
 | Moodle devuelve error de sesión | Caducó la cookie o cambió la contraseña de Moodle | Ejecuta `Configurar_Moodle.bat` (`python moodle_auto.py --configurar`) |
+
+> Para consultar todas las guías y la referencia de API Python/JSDoc/Javadoc con buscador offline, abre [docs/html/index.html](html/index.html).

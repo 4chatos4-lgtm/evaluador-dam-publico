@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Servidor local HTML para el Panel Central del Evaluador DAM.
+"""Servidor local o remoto en VPN HTML para el Panel Central del Evaluador DAM.
 
-Sirve `menu_central.html` exclusivamente en `127.0.0.1` (localhost) y permite
-lanzar todas las acciones del proyecto desde el navegador con salida en vivo,
+Sirve `menu_central.html` en `127.0.0.1` (localhost) por defecto —o en una IP
+privada con HTTP Basic Auth obligatoria fuera de loopback— y permite lanzar
+todas las acciones del proyecto desde el navegador con salida en vivo,
 protegido con token CSRF por sesión y lista blanca estricta de acciones.
 
 Uso:

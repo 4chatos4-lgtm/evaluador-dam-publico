@@ -1,7 +1,10 @@
 """Cliente para la API HTTP local de Ollama sin dependencias externas.
 
-Soporta salidas estructuradas JSON Schema mediante /api/chat y maneja modelos
-con modo de razonamiento (como qwen3 o gemma4) de forma robusta.
+Usa por defecto el modelo ``qwen2.5-coder:32b`` (sobrescribible con ``OLLAMA_MODEL``
+y demás variables ``OLLAMA_*``), soporta salidas estructuradas JSON Schema mediante
+``/api/chat`` con ``keep_alive`` en la raíz del payload, enrutado/degradación ante
+modelos solo-texto con ``OLLAMA_VISION_MODEL`` y modelos con modo de razonamiento
+(como ``qwen3`` o ``gemma4``).
 """
 
 from __future__ import annotations

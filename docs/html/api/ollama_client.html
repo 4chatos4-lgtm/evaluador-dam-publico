@@ -28,16 +28,19 @@
       <h1><span class="badge badge-py">Python</span>ollama_client.py</h1>
 <pre class="symbol-doc" style="background:#eff6ff;color:#1e293b;border-left:4px solid #2563eb;">Cliente para la API HTTP local de Ollama sin dependencias externas.
 
-Soporta salidas estructuradas JSON Schema mediante /api/chat y maneja modelos
-con modo de razonamiento (como qwen3 o gemma4) de forma robusta.</pre>
+Usa por defecto el modelo ``qwen2.5-coder:32b`` (sobrescribible con ``OLLAMA_MODEL``
+y demás variables ``OLLAMA_*``), soporta salidas estructuradas JSON Schema mediante
+``/api/chat`` con ``keep_alive`` en la raíz del payload, enrutado/degradación ante
+modelos solo-texto con ``OLLAMA_VISION_MODEL`` y modelos con modo de razonamiento
+(como ``qwen3`` o ``gemma4``).</pre>
 <h2>Clases</h2>
-<div class="symbol-card" id="class-CriterioEvaluado"><div class="symbol-sig">class CriterioEvaluado</div><p class="symbol-doc">Puntuación obtenida y justificación para un criterio concreto de la rúbrica.</p><div class="meta-line">ollama_client.py:30</div>
+<div class="symbol-card" id="class-CriterioEvaluado"><div class="symbol-sig">class CriterioEvaluado</div><p class="symbol-doc">Puntuación obtenida y justificación para un criterio concreto de la rúbrica.</p><div class="meta-line">ollama_client.py:33</div>
 </div>
-<div class="symbol-card" id="class-ResultadoEvaluacion"><div class="symbol-sig">class ResultadoEvaluacion</div><p class="symbol-doc">Resultado estructurado de la evaluación de una entrega de alumno.</p><div class="meta-line">ollama_client.py:40</div>
+<div class="symbol-card" id="class-ResultadoEvaluacion"><div class="symbol-sig">class ResultadoEvaluacion</div><p class="symbol-doc">Resultado estructurado de la evaluación de una entrega de alumno.</p><div class="meta-line">ollama_client.py:43</div>
 </div>
-<div class="symbol-card" id="class-OllamaError"><div class="symbol-sig">class OllamaError</div><p class="symbol-doc">Error al comunicarse con el servidor local de Ollama.</p><div class="meta-line">ollama_client.py:170</div>
+<div class="symbol-card" id="class-OllamaError"><div class="symbol-sig">class OllamaError</div><p class="symbol-doc">Error al comunicarse con el servidor local de Ollama.</p><div class="meta-line">ollama_client.py:173</div>
 </div>
-<div class="symbol-card" id="class-OllamaClient"><div class="symbol-sig">class OllamaClient</div><p class="symbol-doc">Cliente HTTP sin dependencias para la API local de Ollama (``/api/chat`` y ``/api/tags``).</p><div class="meta-line">ollama_client.py:243</div>
+<div class="symbol-card" id="class-OllamaClient"><div class="symbol-sig">class OllamaClient</div><p class="symbol-doc">Cliente HTTP sin dependencias para la API local de Ollama (``/api/chat`` y ``/api/tags``).</p><div class="meta-line">ollama_client.py:246</div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="OllamaClient-listar_modelos"><div class="symbol-sig">def listar_modelos(self) -&gt; list[str]</div><p class="symbol-doc">Devuelve la lista de modelos instalados en el servidor Ollama.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="OllamaClient-verificar_modelo"><div class="symbol-sig">def verificar_modelo(self) -&gt; None</div><p class="symbol-doc">Verifica conexión con Ollama y que el modelo elegido exista.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="OllamaClient-preparar_prompt_evaluacion"><div class="symbol-sig">def preparar_prompt_evaluacion(self, nombre_alumno: str, modulo: str, titulo_ejercicio: str, enunciado: str, rubrica: list[dict[str, Any]], contenido_entrega: str, nota_maxima: float=10.0, instrucciones_extra: str=&#x27;&#x27;, imagenes_base64: list[str] | None=None, intento: int=1, nonce: str | None=None, num_ctx_override: int | None=None) -&gt; dict[str, Any]</div><p class="symbol-doc">Construye prompts, imágenes y presupuesto de tokens ajustados a `num_ctx`.</p></div>
