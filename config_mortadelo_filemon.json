@@ -1,0 +1,39 @@
+{
+  "modulo": "Sistemas Informáticos (1º DAM)",
+  "titulo_ejercicio": "Práctica Linux: Usuarios, Grupos y Permisos (Mortadelo y Filemón)",
+  "archivo_enunciado": "enunciado_mortadelo_filemon.md",
+  "nota_maxima": 10.0,
+  "modelo": "qwen2.5-coder:32b",
+  "temperatura": 0.15,
+  "pensamiento": false,
+  "num_ctx": 8192,
+  "max_chars_por_archivo": 24000,
+  "max_chars_total": 48000,
+  "max_imagenes": 12,
+  "max_hojas_pdf": 8,
+  "usar_imagenes": true,
+  "rubrica": [
+    {
+      "nombre": "Gestión de usuarios y grupos (pasos 1 a 15)",
+      "peso": 3.0,
+      "descripcion": "Ejecución técnica correcta (en capturas o texto): creación de mortadelo, filemon (useradd con opciones), pistolez y grupo agentes; pertenencia y administración de grupo (gpasswd -A/-a/-d), cambio de grupo primario (usermod -g o newgrp justificado) y creación/propiedad de /expedientes."
+    },
+    {
+      "nombre": "Permisos sobre ficheros y directorios (pasos 16 a 21)",
+      "peso": 3.0,
+      "descripcion": "Ejecución técnica correcta (en capturas o texto): creación de ficherosecreto y Sanchez, pruebas de acceso desde pistolez y mortadelo, manipulación correcta con chmod/chgrp y aplicación de lectura (r) vs ejecución/paso (x) en directorios."
+    },
+    {
+      "nombre": "Grupos temporales y acceso selectivo (pasos 22 a 24)",
+      "peso": 2.0,
+      "descripcion": "Ejecución técnica correcta (en capturas o texto): creación de ofelia, contraseña de grupo con gpasswd y newgrp agentes, y acceso selectivo a expedientePaOfelia con o+x sin o+r en /expedientes (puede hacer cat pero no ls)."
+    },
+    {
+      "nombre": "Documentación, explicaciones y evidencias de ejecución",
+      "peso": 2.0,
+      "descripcion": "Calidad de la memoria (explicaciones razonadas del porqué de los permisos, orden y claridad) y presencia de evidencias reales de ejecución en Linux (capturas de terminal legibles o salidas literales). Incluye valoración positiva de la ampliación opcional setuid/setgid (pasos 25 a 30)."
+    }
+  ],
+  "instrucciones_extra": "1) NO INVENTES FALLOS NI MEZCLES AUSENCIA CON ERROR: verifica literalmente qué entregó el alumno en cada paso antes de penalizar. Si un paso (ej. 22-24 con ofelia) no aparece en la entrega o en las capturas, indica que falta o no está documentado, nunca que 'lo configuró mal'.\n2) NO DOBLE PENALIZACIÓN (MUY IMPORTANTE): separa estrictamente ejecución técnica (criterios 1, 2 y 3) de redacción/memoria (criterio 4). Si las capturas de pantalla demuestran que el alumno ejecutó bien los comandos en terminal (useradd, chgrp, chmod, pruebas de acceso) aunque el PDF tenga poco texto explicativo, puntúa bien los criterios técnicos 1-3 y aplica la deducción por memoria escueta SOLO en el criterio 4.\n3) ESCALA CALIBRADA DEL CRITERIO 4 (2,0 pts): a) Capturas reales de terminal + explicaciones claras: 1,5-2,0 pts; b) Capturas reales de terminal pero memoria muy escueta o sin explicaciones: 0,75-1,25 pts (NUNCA pongas 0,0 si hay capturas reales de consola); c) Memoria bien redactada pero 0 capturas y 0 salidas literales de terminal (guion teórico / frases tipo 'si me dice que ya existe...'): máximo 0,75-1,0 pts; d) Entrega vacía o capturas copiadas: 0,0 pts.\n4) ERRATAS DEL ENUNCIADO ORIGINAL Y COMPORTAMIENTO REAL EN LINUX: juzga siempre por la sintaxis y el comportamiento reales de Linux, nunca penalices al alumno por corregir erratas del PDF original: paso 14 ('chown' correcto frente a errata 'chgrp'); paso 18b ('ficherosecreto' frente a 'secreto'); pasos 20-21 (probar con 'pistolez' frente a errata 'ofelia'); paso 27 ('chmod u+s' frente a errata 'chmod uts'); paso 29 ('GID' frente a errata 'GUI'). Matices técnicos reales a comentar: paso 2 (-b y -d juntos redundante); paso 9 (newgrp es temporal, usermod -g es permanente); paso 23 (comprobar si ficherosecreto tenía o-r).\n5) AMPLIACIÓN OPCIONAL (pasos 25-30): está marcada como '¡Sólo si se puede compilar!'. NUNCA penalices ni restes nota ni la pongas como defecto si falta; si está bien hecha y explicada (sobre todo paso 30), valórala positivamente en puntos fuertes.\n6) AUTENTICIDAD (OBLIGATORIO): si un archivo LEEME o nota reconoce capturas copiadas, prestadas o editadas de otro compañero sin ejecutar los comandos en Linux, asigna 0,0 en el criterio 4 y como máximo 1,0 en los criterios técnicos afectados (calificación final obligatoriamente suspensa, <= 3,0/10), explicándolo con objetividad y respeto.\n7) ESTILO: háblale siempre de 'tú', nunca en tercera persona, y jamás menciones IA, modelos ni corrección automática.",
+  "keep_alive": "15m"
+}

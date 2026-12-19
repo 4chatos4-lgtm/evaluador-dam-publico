@@ -1,0 +1,34 @@
+{
+  "modulo": "Programación (1º DAM)",
+  "titulo_ejercicio": "Práctica 4: Gestión de Biblioteca en Java (POO)",
+  "archivo_enunciado": "enunciado_ejemplo.md",
+  "nota_maxima": 10.0,
+  "modelo": "qwen2.5-coder:32b",
+  "ollama_url": "http://localhost:11434",
+  "temperatura": 0.15,
+  "instrucciones_extra": "Ten en cuenta que son alumnos de 1º de DAM aprendiendo Programación Orientada a Objetos en Java. Valora positivamente la encapsulación (atributos privados con getters/setters), el uso adecuado de ArrayList y el control de casos límite como prestar un libro ya prestado o buscar un título inexistente.",
+  "rubrica": [
+    {
+      "nombre": "Diseño de clases y encapsulación",
+      "peso": 3.0,
+      "descripcion": "Clase Libro con atributos privados (titulo, autor, isbn, prestado), constructor, getters/setters y toString()."
+    },
+    {
+      "nombre": "Funcionalidad de la Biblioteca",
+      "peso": 4.0,
+      "descripcion": "Alta de libros, listado, búsqueda por título/ISBN, préstamo y devolución controlando el estado de disponibilidad."
+    },
+    {
+      "nombre": "Menú e interacción con el usuario",
+      "peso": 1.5,
+      "descripcion": "Menú en consola claro con bucle hasta salir y validación básica de entradas del usuario."
+    },
+    {
+      "nombre": "Calidad del código y buenas prácticas",
+      "peso": 1.5,
+      "descripcion": "Convenciones Java (camelCase, PascalCase), código limpio, legible y sin errores de compilación."
+    }
+  ],
+  "num_ctx": 8192,
+  "keep_alive": "15m"
+}

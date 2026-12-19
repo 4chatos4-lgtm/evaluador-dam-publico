@@ -1,0 +1,38 @@
+{
+  "modulo": "Itinerario Personal para la Empleabilidad (IPE)",
+  "titulo_ejercicio": "Actividad de IPE",
+  "nota_maxima": 10.0,
+  "modelo": "qwen2.5-coder:32b",
+  "temperatura": 0.15,
+  "pensamiento": false,
+  "num_ctx": 8192,
+  "max_chars_por_archivo": 24000,
+  "max_chars_total": 48000,
+  "max_imagenes": 8,
+  "max_hojas_pdf": 6,
+  "usar_imagenes": true,
+  "rubrica": [
+    {
+      "nombre": "Rigor normativo y conceptual (laboral / PRL / empleabilidad)",
+      "peso": 3.5,
+      "descripcion": "Aplicación correcta del marco legal o técnico solicitado (Estatuto de los Trabajadores, modalidades de contrato, nóminas/finiquitos, PRL, derechos y deberes o estrategias de búsqueda de empleo)."
+    },
+    {
+      "nombre": "Resolución práctica de supuestos y cálculos/justificación",
+      "peso": 3.5,
+      "descripcion": "Exactitud en la resolución de casos prácticos, cálculos numéricos o decisiones justificadas (si hay nóminas, plazos, indemnizaciones o planes de acción, verificar cada paso)."
+    },
+    {
+      "nombre": "Completitud y adecuación al perfil profesional de DAM",
+      "peso": 1.5,
+      "descripcion": "Respuesta a todos los apartados del enunciado y adaptación realista al sector tecnológico y al perfil de técnico superior en DAM."
+    },
+    {
+      "nombre": "Presentación, redacción y formato profesional",
+      "peso": 1.5,
+      "descripcion": "Claridad, estructura ordenada, ortografía cuidada y formato adecuado al tipo de documento (CV, informe, supuesto práctico, plan de empleabilidad)."
+    }
+  ],
+  "instrucciones_extra": "1) BLOQUES INDEPENDIENTES DE IPE: IPE incluye bloques temáticos independientes (derecho laboral/contratos/nóminas, PRL y emergencias/primeros auxilios, y empleabilidad/orientación). Evalúa estrictamente según el bloque del enunciado y NUNCA penalices la ausencia de contenidos de empleabilidad o cálculos salariales cuando la actividad trate solo de PRL, emergencias o primeros auxilios (ni viceversa).\n2) VERIFICACIÓN DE CÁLCULOS Y NORMATIVA: si el ejercicio incluye cálculos (nóminas, bases de cotización, IRPF, indemnizaciones, plazos), comprueba la lógica paso a paso y señala exactamente dónde está cualquier error aritmético o normativo sin inventar fallos.\n3) NO DOBLE PENALIZACIÓN: separa la exactitud jurídica/práctica (criterios 1-3) del formato y ortografía (criterio 4).\n4) REALISMO PROFESIONAL: cuando la tarea sea de empleabilidad (CV, carta, LinkedIn, marca personal, plan de carrera), da consejos concretos y accionables orientados al mercado laboral de desarrollo de software.\n5) ESTILO: háblale siempre de 'tú', en tono cercano y profesional, sin mencionar jamás IA ni corrección automática.",
+  "keep_alive": "15m"
+}

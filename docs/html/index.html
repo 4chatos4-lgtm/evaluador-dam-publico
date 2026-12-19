@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio · Visión general · Documentación Evaluador DAM</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <a href="index.html">Evaluador DAM</a>
+      <small>Documentación navegable · v1.1.0</small>
+    </div>
+    <div class="nav-group">Guías del proyecto</div>
+    <ul>
+      <li><a href="index.html" class="active">Inicio · Visión general</a></li><li><a href="instalacion.html">Guía de instalación</a></li><li><a href="manual_usuario.html">Manual de usuario</a></li><li><a href="arquitectura.html">Arquitectura y módulos</a></li><li><a href="guia_optiplex.html">Servidor OptiPlex 7050</a></li><li><a href="changelog.html">Historial de cambios</a></li><li><a href="contributing.html">Guía de contribución</a></li>
+    </ul>
+    <div class="nav-group">Referencia API (Código)</div>
+    <ul>
+      <li><a href="api/index.html">Índice general de API</a></li><li><a href="api/menu_central_js.html">Panel HTML (JSDoc)</a></li><li><a href="api/ejemplo_java.html">Ejemplos Java (Javadoc)</a></li><li><a href="api/analisis_entregas.html">analisis_entregas.py</a></li><li><a href="api/constantes_dam.html">constantes_dam.py</a></li><li><a href="api/evaluador.html">evaluador.py</a></li><li><a href="api/generador_sda.html">generador_sda.py</a></li><li><a href="api/generar_docs_html.html">generar_docs_html.py</a></li><li><a href="api/informes_profesor.html">informes_profesor.py</a></li><li><a href="api/lanzador_gui.html">lanzador_gui.py</a></li><li><a href="api/lector_entregas.html">lector_entregas.py</a></li><li><a href="api/moodle_auto.html">moodle_auto.py</a></li><li><a href="api/moodle_io.html">moodle_io.py</a></li><li><a href="api/ollama_client.html">ollama_client.py</a></li><li><a href="api/panel_web.html">panel_web.py</a></li><li><a href="api/pdf_extractor.html">pdf_extractor.py</a></li><li><a href="api/pdf_report.html">pdf_report.py</a></li><li><a href="api/preparar_practica.html">preparar_practica.py</a></li><li><a href="api/programaciones.html">programaciones.py</a></li><li><a href="api/programar_tarea_windows.html">programar_tarea_windows.py</a></li><li><a href="api/seguridad_windows.html">seguridad_windows.py</a></li><li><a href="api/sincronizar_drive.html">sincronizar_drive.py</a></li><li><a href="api/smoke_test_ollama.html">smoke_test_ollama.py</a></li><li><a href="api/wol_gpu.html">wol_gpu.py</a></li>
+    </ul>
+  </aside>
+  <main class="content">
+    
+    <article class="doc-card">
+      <h2>Acceso rápido a la documentación técnica</h2><div class="grid-cards"><a class="mini-card" href="instalacion.html"><strong>Guía de instalación</strong><small>Requisitos, Ollama, PyMuPDF, Moodle y tarea programada.</small></a><a class="mini-card" href="manual_usuario.html"><strong>Manual de usuario</strong><small>Panel HTML, perfiles día/noche, rubrica_tarea.json y SdAs.</small></a><a class="mini-card" href="arquitectura.html"><strong>Arquitectura y módulos</strong><small>Flujo de datos, contratos JSON/CSV y seguridad.</small></a><a class="mini-card" href="api/index.html"><strong>Referencia de API (Código)</strong><small>Buscador en vivo de módulos Python, JSDoc y Javadoc.</small></a></div><h1 id="evaluador-dam-correcci-n-local-con-ollama-moodle-y-lomloe">Evaluador DAM · Corrección local con Ollama, Moodle y LOMLOE</h1>
+<p>Sistema local en Python (sin dependencias obligatorias) para descargar, corregir y calificar entregas del alumnado de <strong>1º y 2º de DAM</strong> con modelos locales de <strong>Ollama</strong> (<code>qwen2.5-coder:32b</code> por defecto, con soporte de <code>OLLAMA_MODEL</code> y modelo multimodal opcional para capturas), generando informes PDF en texto plano natural, paquetes listos para subir a Moodle, cuadernos acumulados LOMLOE (RA/CE) y Situaciones de Aprendizaje (SdA) de repaso y ampliación.</p>
+<h2 id="caracter-sticas-principales">Características principales</h2>
+<ul><li><strong>Evaluación multimodal local:</strong> analiza código fuente (Java, Python, SQL, HTML/CSS/JS, XML, Bash), documentos <code>.pdf</code>, <code>.docx</code>, <code>.odt</code>, imágenes sueltas y archivos <code>.zip</code>/<code>.rar</code>/<code>.7z</code>.</li><li><strong>Lectura híbrida de PDFs:</strong> usa <code>PyMuPDF (fitz)</code> opcionalmente (texto en orden de lectura + renderizado selectivo a PNG de páginas con capturas o diagramas) con respaldo automático en Python puro.</li><li><strong>Perfiles de inferencia:</strong> perfil <code>rapido</code> (<code>8K ctx</code>, sin pensamiento, optimizado para <code>qwen2.5-coder:32b</code> híbrido) y perfil <code>profundo</code> (<code>12K ctx</code> + razonamiento) para la tarea programada nocturna.</li><li><strong>Ficha de corrección por tarea (<code>rubrica_tarea.json</code>):</strong> adapta automáticamente la rúbrica del módulo al enunciado concreto antes de corregir al primer alumno y permite editarla desde el Panel HTML.</li><li><strong>Red de seguridad docente:</strong> auditor selectivo de segunda pasada en suspensos (<code>&lt; 5,0</code>) o entregas dudosas, etiqueta <code>REVISION_MANUAL</code> ante PDFs corruptos/ilegibles y columna <code>Estado Revisión</code> en <code>resumen_calificaciones.csv</code> e <code>informe_grupo_profesor.html</code>.</li><li><strong>Integración con Moodle:</strong> sincronización por sesión web o API REST, descarga por <code>Módulo/Tarea</code>, generación de <code>retroalimentacion_moodle.zip</code>, relleno automático de <code>calificaciones_moodle_relleno.csv</code> y detección de reentregas.</li><li><strong>Retroalimentación natural y transparente:</strong> PDFs y archivos <code>.txt</code> redactados en texto plano sin marcas artificiales ni menciones a IA o herramientas de corrección.</li><li><strong>Programaciones LOMLOE y SdAs:</strong> vinculación automática con RAs y CEs oficiales (<code>cuaderno_LOMLOE_&lt;MODULO&gt;.csv</code>) y generador de Situaciones de Aprendizaje <code>.docx</code>/<code>.md</code>/<code>.json</code> bajo la metodología de aprendizaje social de Albert Bandura.</li><li><strong>Panel Central HTML y soporte remoto:</strong> servidor local (<code>panel_web.py</code>) protegido con token CSRF, HTTP Basic Auth obligatoria fuera de <code>localhost</code>, Wake-on-LAN (<code>wol_gpu.py</code>) y copia incremental a Google Drive (<code>sincronizar_drive.py</code>).</li></ul>
+<h2 id="requisitos">Requisitos</h2>
+<ul><li><strong>Python 3.11+</strong> (funciona con biblioteca estándar; <code>pip install pymupdf</code> recomendado para lectura óptima de PDFs).</li><li><strong>Ollama</strong> instalado en local o accesible en red LAN/VPN con <strong><code>qwen2.5-coder:32b</code></strong> (o cualquier otro modelo de 14B/MoE/multimodal configurado vía <code>OLLAMA_MODEL</code> o <code>config_moodle.json</code>).</li><li><strong>Hardware orientativo (híbrido GPU/RAM):</strong> GPU NVIDIA con 12 GB de VRAM (p. ej. RTX 3060) + <strong>32 GB de RAM DDR3-1600</strong>.</li><li><strong>Opcional:</strong> <code>7-Zip</code> / <code>unrar</code> para descomprimir <code>.rar</code>/<code>.7z</code>, <code>gemma4:12b</code> vía <code>OLLAMA_VISION_MODEL</code> para entregas basadas en capturas y CLI <code>gdrive</code> para copia diaria a Google Drive.</li></ul>
+<blockquote><strong>Nota sobre rendimiento híbrido VRAM/RAM (<code>qwen2.5-coder:32b</code>):</strong> el modelo en <code>Q4_K_M</code> ocupa ~20 GB, por lo que reparte capas entre los 12 GB de VRAM de la RTX 3060 y la RAM DDR3-1600. La generación se sitúa aproximadamente en <strong>2–4 tok/s</strong> y la carga inicial tarda varios segundos. Por eso se fija <code>num_ctx=8192</code> (evita saturar la RAM con la KV-cache), <code>keep_alive=15m</code> (mantiene el modelo residente entre alumnos) y <code>timeout=600</code> s. Puedes verificar el reparto GPU/RAM en vivo con <code>ollama ps</code> o volver en cualquier momento a un modelo 14B/MoE ajustando <code>OLLAMA_MODEL</code>.</blockquote>
+<h2 id="variables-de-entorno-soportadas">Variables de entorno soportadas</h2>
+<table><thead><tr><th>Variable</th><th>Valor por defecto</th><th>Descripción</th></tr></thead><tbody><tr><td><code>OLLAMA_HOST</code></td><td><code>http://localhost:11434</code></td><td>URL base del servidor Ollama</td></tr><tr><td><code>OLLAMA_MODEL</code></td><td><code>qwen2.5-coder:32b</code></td><td>Modelo principal de evaluación (sobrescribe plantillas y JSON)</td></tr><tr><td><code>OLLAMA_NUM_CTX</code></td><td><code>8192</code></td><td>Ventana de contexto máxima en tokens (mínimo <code>2048</code>)</td></tr><tr><td><code>OLLAMA_KEEP_ALIVE</code></td><td><code>15m</code></td><td>Tiempo que Ollama mantiene cargado el modelo entre alumnos</td></tr><tr><td><code>OLLAMA_TIMEOUT</code></td><td><code>600</code></td><td>Timeout HTTP de petición en segundos (mínimo <code>30</code>)</td></tr><tr><td><code>OLLAMA_TEMPERATURE</code></td><td><code>0.15</code></td><td>Temperatura determinista para evaluación con rúbrica (<code>0.0</code>–<code>2.0</code>)</td></tr><tr><td><code>OLLAMA_VISION_MODEL</code></td><td><code>&quot;&quot;</code> (vacío)</td><td>Modelo multimodal opcional (ej. <code>gemma4:12b</code>) si una entrega trae capturas</td></tr><tr><td><code>EVALUADOR_DAM_CENTRO</code></td><td><code>&quot;Centro Educativo (FP · DAM)&quot;</code></td><td>Nombre del centro mostrado en el Panel Central y en las SdA generadas</td></tr><tr><td><code>EVALUADOR_DAM_DATA_DIR</code></td><td><code>&quot;&quot;</code> (vacío)</td><td>Carpeta raíz opcional de datos (<code>evaluaciones_moodle</code>, <code>SdAs_Repaso_Ampliacion</code>, etc.)</td></tr><tr><td><code>EVALUADOR_DRIVE_ROOT_ID</code></td><td><code>&quot;&quot;</code> (vacío)</td><td>ID de carpeta raíz en Google Drive (alternativa a <code>drive_root_folder_id</code> en <code>config_moodle.json</code>)</td></tr><tr><td><code>EVALUADOR_DRIVE_INFORMES_ID</code></td><td><code>&quot;&quot;</code> (vacío)</td><td>ID de carpeta de informes en Google Drive (alternativa a <code>drive_informes_folder_id</code>)</td></tr><tr><td><code>EVALUADOR_DRIVE_SDAS_ID</code></td><td><code>&quot;&quot;</code> (vacío)</td><td>ID opcional de carpeta de SdAs en Google Drive (enlace en cabecera del panel)</td></tr></tbody></table>
+<p>En <code>config_moodle.json</code> también puedes añadir los campos opcionales <code>&quot;centro&quot;</code>, <code>&quot;drive_root_folder_id&quot;</code>, <code>&quot;drive_informes_folder_id&quot;</code> y <code>&quot;drive_sdas_folder_id&quot;</code> (ver <code>config_moodle.ejemplo.json</code>).</p>
+<h2 id="inicio-r-pido">Inicio rápido</h2>
+<pre><code class="language-bash"># 1. Descargar el modelo principal (y opcionalmente uno multimodal para capturas)
+ollama pull qwen2.5-coder:32b
+# Opcional: ollama pull gemma4:12b
+
+# 2. Verificar conectividad, disponibilidad del modelo y velocidad real
+python smoke_test_ollama.py
+# En otra terminal puedes comprobar el reparto GPU/RAM con:
+ollama ps
+
+# 3. (Opcional recomendado) Activar el motor PyMuPDF para PDFs con capturas
+python -m pip install pymupdf
+
+# 4. Verificar la instalación con la suite de pruebas (32 tests)
+python3 test_evaluador.py
+
+# 5. Configurar la conexión a Moodle (crea config_moodle.json cifrado en Windows o 0600 en Linux)
+python3 moodle_auto.py --configurar
+
+# 6. (Opcional) Indexar tus programaciones didácticas .docx en programaciones_dam.json local
+python3 programaciones.py --reindexar --carpeta /ruta/a/tus/programaciones_docx
+
+# 7. Abrir el Panel Central HTML en http://127.0.0.1:8765
+python3 panel_web.py</code></pre>
+<p>En Windows dispones también de lanzadores directos (<code>.bat</code>), entre ellos <code>Abrir_Panel_DAM.bat</code>, <code>Configurar_Moodle.bat</code>, <code>Sincronizar_y_Evaluar_Moodle.bat</code>, <code>Evaluador_DAM.bat</code> y <code>Programar_Evaluacion_Automatica.bat</code>.</p>
+<h2 id="documentaci-n">Documentación</h2>
+<table><thead><tr><th>Documento</th><th>Contenido</th></tr></thead><tbody><tr><td><a href="index.html">Documentación navegable HTML</a></td><td>Sitio estático navegable con guías + API Python/JSDoc/Javadoc y buscador (<code>python generar_docs_html.py</code>)</td></tr><tr><td><a href="instalacion.html">Guía de instalación</a></td><td>Requisitos, Ollama, <code>PyMuPDF</code>, Moodle, tarea nocturna de Windows y cron</td></tr><tr><td><a href="manual_usuario.html">Manual de usuario</a></td><td>Panel Central HTML, perfiles día/noche, <code>rubrica_tarea.json</code>, Moodle, LOMLOE y SdAs</td></tr><tr><td><a href="arquitectura.html">Arquitectura y módulos</a></td><td>Mapa de módulos Python, diagrama de flujo, formatos JSON/CSV y seguridad</td></tr><tr><td><a href="guia_optiplex.html">Guía servidor OptiPlex 7050</a></td><td>Despliegue híbrido 24/7 con Ubuntu Server, Tailscale y Wake-on-LAN</td></tr><tr><td><a href="changelog.html">Historial de cambios</a></td><td>Versiones y mejoras incorporadas</td></tr><tr><td><a href="contributing.html">Guía de contribución</a></td><td>Tests, convenciones de código, JSDoc/docstrings y reglas de privacidad</td></tr></tbody></table>
+<h2 id="seguridad-y-privacidad">Seguridad y privacidad</h2>
+<ul><li>Las credenciales (<code>config_moodle.json</code>), el estado local (<code>estado_moodle.json</code>, <code>.estado_drive_sync.json</code>), los logs (<code>*.log</code>) y todas las entregas, informes PDF/TXT y cuadernos de notas del alumnado están excluidos mediante <code>.gitignore</code>.</li><li>Antes de cada commit/push se ejecuta el auditor incluido en <code>.agents/skills/publicar-github-docs/scripts/auditar_repo.py</code> para garantizar que no se filtren secretos ni datos personales.</li></ul>
+<h2 id="uso-y-licencia">Uso y licencia</h2>
+<p>Versión pública portable pensada para que cualquier docente de DAM pueda usarla en local con sus propias programaciones, credenciales y modelos de Ollama.</p>
+    </article>
+  </main>
+</div>
+</body>
+</html>

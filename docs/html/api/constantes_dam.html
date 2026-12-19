@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API · constantes_dam.py · Documentación Evaluador DAM</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <a href="../index.html">Evaluador DAM</a>
+      <small>Documentación navegable · v1.1.0</small>
+    </div>
+    <div class="nav-group">Guías del proyecto</div>
+    <ul>
+      <li><a href="../index.html">Inicio · Visión general</a></li><li><a href="../instalacion.html">Guía de instalación</a></li><li><a href="../manual_usuario.html">Manual de usuario</a></li><li><a href="../arquitectura.html">Arquitectura y módulos</a></li><li><a href="../guia_optiplex.html">Servidor OptiPlex 7050</a></li><li><a href="../changelog.html">Historial de cambios</a></li><li><a href="../contributing.html">Guía de contribución</a></li>
+    </ul>
+    <div class="nav-group">Referencia API (Código)</div>
+    <ul>
+      <li><a href="../api/index.html">Índice general de API</a></li><li><a href="../api/menu_central_js.html">Panel HTML (JSDoc)</a></li><li><a href="../api/ejemplo_java.html">Ejemplos Java (Javadoc)</a></li><li><a href="../api/analisis_entregas.html">analisis_entregas.py</a></li><li><a href="../api/constantes_dam.html" class="active">constantes_dam.py</a></li><li><a href="../api/evaluador.html">evaluador.py</a></li><li><a href="../api/generador_sda.html">generador_sda.py</a></li><li><a href="../api/generar_docs_html.html">generar_docs_html.py</a></li><li><a href="../api/informes_profesor.html">informes_profesor.py</a></li><li><a href="../api/lanzador_gui.html">lanzador_gui.py</a></li><li><a href="../api/lector_entregas.html">lector_entregas.py</a></li><li><a href="../api/moodle_auto.html">moodle_auto.py</a></li><li><a href="../api/moodle_io.html">moodle_io.py</a></li><li><a href="../api/ollama_client.html">ollama_client.py</a></li><li><a href="../api/panel_web.html">panel_web.py</a></li><li><a href="../api/pdf_extractor.html">pdf_extractor.py</a></li><li><a href="../api/pdf_report.html">pdf_report.py</a></li><li><a href="../api/preparar_practica.html">preparar_practica.py</a></li><li><a href="../api/programaciones.html">programaciones.py</a></li><li><a href="../api/programar_tarea_windows.html">programar_tarea_windows.py</a></li><li><a href="../api/seguridad_windows.html">seguridad_windows.py</a></li><li><a href="../api/sincronizar_drive.html">sincronizar_drive.py</a></li><li><a href="../api/smoke_test_ollama.html">smoke_test_ollama.py</a></li><li><a href="../api/wol_gpu.html">wol_gpu.py</a></li>
+    </ul>
+  </aside>
+  <main class="content">
+    <div class="breadcrumbs"><a href="../index.html">Inicio</a> / <a href="index.html">API</a> / constantes_dam.py</div>
+    <article class="doc-card">
+      <h1><span class="badge badge-py">Python</span>constantes_dam.py</h1>
+<pre class="symbol-doc" style="background:#eff6ff;color:#1e293b;border-left:4px solid #2563eb;">Constantes, catálogo de módulos DAM y utilidades compartidas de E/S segura.</pre>
+<h2>Funciones públicas</h2>
+<div class="symbol-card" id="fn-obtener_config_ollama_entorno"><div class="symbol-sig">def obtener_config_ollama_entorno() -&gt; dict[str, Any]</div><p class="symbol-doc">Lee y valida la configuración de Ollama desde variables de entorno.
+
+Permite cambiar modelo, contexto, keep-alive, timeout, temperatura y modelo
+de visión sin tocar el código, manteniendo los valores por defecto del
+entorno híbrido ``qwen2.5-coder:32b`` (RTX 3060 12 GB + 32 GB RAM DDR3-1600).
+
+Variables soportadas:
+    - ``OLLAMA_HOST``: URL base del servidor Ollama.
+    - ``OLLAMA_MODEL``: Modelo principal de evaluación.
+    - ``OLLAMA_NUM_CTX``: Ventana de contexto (entero, mínimo 2048).
+    - ``OLLAMA_KEEP_ALIVE``: Tiempo de permanencia en memoria (ej. ``&quot;15m&quot;``, ``&quot;0&quot;``, ``&quot;-1&quot;``).
+    - ``OLLAMA_TIMEOUT``: Timeout HTTP de petición en segundos (entero, mínimo 30).
+    - ``OLLAMA_TEMPERATURE``: Temperatura de generación acotada a ``[0.0, 2.0]``.
+    - ``OLLAMA_VISION_MODEL``: Modelo multimodal opcional para entregas con capturas.
+
+Returns:
+    Diccionario con los valores efectivos y flags ``*_env`` indicando qué
+    parámetros fueron definidos explícitamente en el entorno.</p><div class="meta-line">constantes_dam.py:37</div></div>
+<div class="symbol-card" id="fn-sanear_celda_csv"><div class="symbol-sig">def sanear_celda_csv(valor: Any) -&gt; str</div><p class="symbol-doc">Neutraliza prefijos de fórmulas en celdas textuales para Excel/Calc.</p><div class="meta-line">constantes_dam.py:120</div></div>
+<div class="symbol-card" id="fn-escribir_json_atomico"><div class="symbol-sig">def escribir_json_atomico(ruta: Path, datos: Any) -&gt; None</div><p class="symbol-doc">Escribe un archivo JSON de forma atómica usando temporal en el mismo directorio.</p><div class="meta-line">constantes_dam.py:133</div></div>
+<div class="symbol-card" id="fn-nombre_pdf_para_alumno"><div class="symbol-sig">def nombre_pdf_para_alumno(carpeta_alumno: str, nombre_limpio: str, hay_colision: bool) -&gt; str</div><p class="symbol-doc">Genera el nombre del PDF evitando sobrescritura cuando hay alumnos homónimos.</p><div class="meta-line">constantes_dam.py:167</div></div>
+<div class="symbol-card" id="fn-guardar_resumenes_evaluacion"><div class="symbol-sig">def guardar_resumenes_evaluacion(carpeta_salida: Path, registros: list[dict[str, Any]]) -&gt; tuple[Path, Path]</div><p class="symbol-doc">Guarda el resumen de notas en CSV (compatible Excel español) y JSON atómico.</p><div class="meta-line">constantes_dam.py:181</div></div>
+    </article>
+  </main>
+</div>
+</body>
+</html>

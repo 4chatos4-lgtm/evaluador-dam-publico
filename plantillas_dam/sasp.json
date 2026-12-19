@@ -1,0 +1,38 @@
+{
+  "modulo": "Sostenibilidad Aplicada al Sistema Productivo (SASP)",
+  "titulo_ejercicio": "Actividad de Sostenibilidad (SASP)",
+  "nota_maxima": 10.0,
+  "modelo": "qwen2.5-coder:32b",
+  "temperatura": 0.15,
+  "pensamiento": false,
+  "num_ctx": 8192,
+  "max_chars_por_archivo": 24000,
+  "max_chars_total": 48000,
+  "max_imagenes": 8,
+  "max_hojas_pdf": 6,
+  "usar_imagenes": true,
+  "rubrica": [
+    {
+      "nombre": "Dominio de conceptos de sostenibilidad y marco ASG/ODS",
+      "peso": 3.0,
+      "descripcion": "Comprensión y aplicación rigurosa de conceptos clave (ODS, criterios ASG/ESG, economía circular, huella de carbono/ambiental, eficiencia energética o ecodiseño) según el enunciado."
+    },
+    {
+      "nombre": "Diagnóstico y propuestas aplicadas al sector productivo",
+      "peso": 3.5,
+      "descripcion": "Identificación realista de impactos ambientales/sociales y propuestas de mejora concretas, medibles y viables para el sector informático o el caso planteado."
+    },
+    {
+      "nombre": "Argumentación, datos y completitud",
+      "peso": 2.0,
+      "descripcion": "Desarrollo de todos los puntos pedidos, uso de indicadores/métricas o fuentes fiables y capacidad de análisis crítico."
+    },
+    {
+      "nombre": "Presentación, claridad y rigor documental",
+      "peso": 1.5,
+      "descripcion": "Estructura clara, redacción correcta en español, orden visual (tablas, gráficos o evidencias si proceden) y citación cuando se usen datos externos."
+    }
+  ],
+  "instrucciones_extra": "1) NO INVENTES FALLOS: comprueba literalmente los apartados desarrollados en la entrega.\n2) CONCRECIÓN FRENTE A TÓPICOS: valora las medidas concretas y viables (especialmente ligadas al sector TIC/DAM cuando corresponda) frente a frases genéricas sin concreción.\n3) NO DOBLE PENALIZACIÓN: separa el rigor del contenido y las propuestas (criterios 1-3) de la maquetación o redacción (criterio 4).\n4) ESTILO: háblale siempre de 'tú', en tono constructivo de profesor de FP, sin mencionar jamás IA ni corrección automática.",
+  "keep_alive": "15m"
+}

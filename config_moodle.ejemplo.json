@@ -1,0 +1,62 @@
+{
+  "centro": "IES Ejemplo (Localidad)",
+  "moodle_url": "https://moodle.ejemplo.es",
+  "token": "PEGA_AQUI_TU_TOKEN_O_EJECUTA_Configurar_Moodle.bat",
+  "verificar_ssl": true,
+  "carpeta_base_evaluaciones": "C:\\Users\\TuUsuario\\Documents\\evaluaciones_moodle",
+  "drive_root_folder_id": "",
+  "drive_informes_folder_id": "",
+  "drive_sdas_folder_id": "",
+  "modelo": "qwen2.5-coder:32b",
+  "modelo_profundo": "",
+  "perfil_defecto": "rapido",
+  "perfil_nocturno": "profundo",
+  "ollama_url": "http://localhost:11434",
+  "wol_mac": "",
+  "wol_broadcast": "255.255.255.255",
+  "wol_espera_segundos": 120,
+  "dias_atras_max": 30,
+  "minutos_gracia_tras_cierre": 15,
+  "cursos": {
+    "101": {
+      "nombre_moodle": "Sistemas Informáticos 1º DAM",
+      "modulo": "si",
+      "carpeta": "SI",
+      "activo": true
+    },
+    "102": {
+      "nombre_moodle": "Digitalización Aplicada (DASP)",
+      "modulo": "dasp",
+      "carpeta": "DASP",
+      "activo": true
+    },
+    "103": {
+      "nombre_moodle": "Sostenibilidad Aplicada (SASP)",
+      "modulo": "sasp",
+      "carpeta": "SASP",
+      "activo": true
+    },
+    "104": {
+      "nombre_moodle": "Itinerario Personal para la Empleabilidad (IPE)",
+      "modulo": "ipe",
+      "carpeta": "IPE",
+      "activo": true
+    },
+    "105": {
+      "nombre_moodle": "Sistemas de Gestión Empresarial 2º DAM",
+      "modulo": "sge",
+      "carpeta": "SGE",
+      "activo": true
+    },
+    "106": {
+      "nombre_moodle": "Desarrollo de Interfaces 2º DAM",
+      "modulo": "di",
+      "carpeta": "DI",
+      "activo": true
+    }
+  },
+  "modelo_vision": "gemma4:12b",
+  "num_ctx": 8192,
+  "keep_alive": "15m",
+  "timeout": 600
+}

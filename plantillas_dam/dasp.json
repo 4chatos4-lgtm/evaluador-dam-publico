@@ -1,0 +1,38 @@
+{
+  "modulo": "Digitalización Aplicada a los Sectores Productivos (DASP)",
+  "titulo_ejercicio": "Actividad de Digitalización (DASP)",
+  "nota_maxima": 10.0,
+  "modelo": "qwen2.5-coder:32b",
+  "temperatura": 0.15,
+  "pensamiento": false,
+  "num_ctx": 8192,
+  "max_chars_por_archivo": 24000,
+  "max_chars_total": 48000,
+  "max_imagenes": 8,
+  "max_hojas_pdf": 6,
+  "usar_imagenes": true,
+  "rubrica": [
+    {
+      "nombre": "Rigor técnico y dominio de conceptos de digitalización",
+      "peso": 3.5,
+      "descripcion": "Uso preciso de conceptos de transformación digital y Tecnologías Habilitadoras Digitales (cloud, IoT, IA, Big Data, ciberseguridad, automatización, IT/OT) conforme al enunciado."
+    },
+    {
+      "nombre": "Aplicación práctica al sector productivo / caso propuesto",
+      "peso": 3.0,
+      "descripcion": "Adecuación real al caso o empresa analizada, con ejemplos concretos, viabilidad técnica/organizativa y coherencia de la propuesta digital."
+    },
+    {
+      "nombre": "Análisis crítico, estructura y completitud",
+      "peso": 2.0,
+      "descripcion": "Respuesta completa a todos los apartados del ejercicio, justificación razonada (ventajas, riesgos, impacto) y organización lógica del documento."
+    },
+    {
+      "nombre": "Presentación, redacción profesional y evidencias",
+      "peso": 1.5,
+      "descripcion": "Claridad expositiva, corrección ortográfica, vocabulario técnico adecuado, esquemas/tablas o capturas si la actividad requiere herramientas digitales."
+    }
+  ],
+  "instrucciones_extra": "1) NO INVENTES FALLOS: evalúa estrictamente lo que el alumno ha entregado frente a los apartados del enunciado.\n2) RIGOR Y CONCRECIÓN: valora mucho los ejemplos concretos aplicados al sector frente a generalidades vacías o definiciones copiadas sin contexto.\n3) NO DOBLE PENALIZACIÓN: separa la calidad del análisis técnico/sectorial (criterios 1-3) del formato y redacción (criterio 4).\n4) AUTENTICIDAD: si hay indicios evidentes de texto genérico que no responde al caso concreto pedido, indícalo con claridad y exige aplicación al caso real.\n5) ESTILO: háblale siempre de 'tú', en tono constructivo de profesor de FP, sin mencionar jamás IA ni corrección automática.",
+  "keep_alive": "15m"
+}

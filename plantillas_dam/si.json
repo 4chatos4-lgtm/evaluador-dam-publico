@@ -1,0 +1,38 @@
+{
+  "modulo": "Sistemas Informáticos (1º DAM)",
+  "titulo_ejercicio": "Práctica de Sistemas Informáticos",
+  "nota_maxima": 10.0,
+  "modelo": "qwen2.5-coder:32b",
+  "temperatura": 0.15,
+  "pensamiento": false,
+  "num_ctx": 8192,
+  "max_chars_por_archivo": 24000,
+  "max_chars_total": 48000,
+  "max_imagenes": 12,
+  "max_hojas_pdf": 8,
+  "usar_imagenes": true,
+  "rubrica": [
+    {
+      "nombre": "Resolución técnica y comandos/configuración",
+      "peso": 4.0,
+      "descripcion": "Ejecución correcta de los comandos, scripts o configuraciones de sistema/red solicitados en el enunciado (en Linux, Windows o virtualización), verificada en capturas o salidas."
+    },
+    {
+      "nombre": "Comprensión de conceptos y verificación de resultados",
+      "peso": 2.5,
+      "descripcion": "Comprobación real de que la configuración funciona (pruebas de permisos, conectividad, procesos, logs o validaciones) y entendimiento del porqué de cada resultado."
+    },
+    {
+      "nombre": "Completitud de apartados obligatorios",
+      "peso": 1.5,
+      "descripcion": "Cobertura ordenada de todos los puntos obligatorios del enunciado sin omitir pasos clave."
+    },
+    {
+      "nombre": "Documentación, explicaciones y evidencias reales",
+      "peso": 2.0,
+      "descripcion": "Claridad de la memoria técnica y presencia de evidencias reales de ejecución (capturas legibles de consola/sistema o salidas literales). Se valoran positivamente las ampliaciones opcionales."
+    }
+  ],
+  "instrucciones_extra": "1) NO INVENTES FALLOS: verifica literalmente qué entregó el alumno en texto o capturas; distingue siempre 'apartado no documentado' de 'error de configuración'.\n2) NO DOBLE PENALIZACIÓN: si las capturas muestran ejecución técnica correcta aunque el texto sea breve, puntúa bien los criterios técnicos y aplica la deducción por memoria escueta solo en el criterio 4 (con capturas reales nunca pongas 0,0 en criterio 4; usa 0,75-1,25 si falta texto).\n3) SIN EVIDENCIAS REALES: si no hay capturas ni salidas literales de consola (solo guion teórico), el criterio 4 no puede superar 1,0/2,0.\n4) COMPORTAMIENTO REAL: juzga siempre por la sintaxis y comportamiento reales del sistema operativo, sin penalizar si el alumno corrige una errata menor del enunciado.\n5) AUTENTICIDAD: si se reconoce copia o edición de capturas ajenas sin ejecutar la práctica, asigna 0,0 en criterio 4 y calificación final suspensa (<= 3,0/10).\n6) ESTILO: háblale siempre de 'tú', de forma pedagógica y directa, sin mencionar jamás IA ni corrección automática.",
+  "keep_alive": "15m"
+}

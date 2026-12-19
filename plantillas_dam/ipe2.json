@@ -1,0 +1,38 @@
+{
+  "modulo": "Itinerario Personal para la Empleabilidad II (IPE II - 2º DAM)",
+  "titulo_ejercicio": "Actividad de IPE II",
+  "nota_maxima": 10.0,
+  "modelo": "qwen2.5-coder:32b",
+  "temperatura": 0.15,
+  "pensamiento": false,
+  "num_ctx": 8192,
+  "max_chars_por_archivo": 24000,
+  "max_chars_total": 48000,
+  "max_imagenes": 8,
+  "max_hojas_pdf": 6,
+  "usar_imagenes": true,
+  "rubrica": [
+    {
+      "nombre": "Dominio conceptual (inserción laboral, emprendimiento y competencias)",
+      "peso": 3.5,
+      "descripcion": "Aplicación rigurosa de estrategias de inserción laboral, competencias personales/sociales, innovación, modelo de negocio y emprendimiento en el sector informático."
+    },
+    {
+      "nombre": "Aplicación práctica y viabilidad de la propuesta",
+      "peso": 3.5,
+      "descripcion": "Concreción y realismo en planes de carrera, marca personal, procesos selectivos o proyectos de emprendimiento adaptados al perfil de 2º DAM."
+    },
+    {
+      "nombre": "Completitud y análisis crítico",
+      "peso": 1.5,
+      "descripcion": "Cobertura de todos los apartados del enunciado con argumentos bien justificados."
+    },
+    {
+      "nombre": "Presentación, redacción y formato profesional",
+      "peso": 1.5,
+      "descripcion": "Claridad, estructura ordenada, ortografía cuidada y formato profesional."
+    }
+  ],
+  "instrucciones_extra": "1) NO INVENTES FALLOS: verifica literalmente cada apartado entregado.\n2) NO DOBLE PENALIZACIÓN: separa la solidez del análisis/propuesta (criterios 1-3) del formato y ortografía (criterio 4).\n3) REALISMO PROFESIONAL: ofrece consejos concretos orientados al mercado laboral tecnológico y al emprendimiento en DAM.\n4) ESTILO: háblale siempre de 'tú', en tono cercano y profesional, sin mencionar jamás IA ni corrección automática.",
+  "keep_alive": "15m"
+}

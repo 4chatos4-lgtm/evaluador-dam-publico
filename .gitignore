@@ -1,0 +1,44 @@
+# Credenciales, estado local y sincronización
+config_moodle.json
+estado_moodle.json
+.estado_drive_sync.json
+programaciones_dam.json
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs, bloqueos y temporales
+*.log
+*.lock
+*.tmp
+*.bak
+ejecutar_tarea_programada.bat
+
+# Datos reales de alumnos, informes y entregas
+evaluaciones_moodle/
+informes_evaluacion/
+SdAs_Repaso_Ampliacion/
+*_evaluacion.pdf
+*_retroalimentacion.txt
+cuaderno_LOMLOE_*.csv
+retroalimentacion_moodle.zip
+calificaciones_moodle_relleno.csv
+
+# Artefactos Python y entornos virtuales
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Editores y temporales del sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
