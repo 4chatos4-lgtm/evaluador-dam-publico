@@ -38,7 +38,7 @@ Uso:
   python smoke_test_ollama.py
   python smoke_test_ollama.py --modelo qwen2.5-coder:32b --num-ctx 8192 --keep-alive 15m</pre>
 <h2>Funciones públicas</h2>
-<div class="symbol-card" id="fn-ejecutar_smoke_test"><div class="symbol-sig">def ejecutar_smoke_test(ollama_url: str, modelo: str, num_ctx: int, keep_alive: str, timeout: int, temperatura: float) -&gt; dict[str, Any]</div><p class="symbol-doc">Ejecuta el smoke test completo contra un servidor Ollama y devuelve sus métricas.
+<div class="symbol-card" id="fn-ejecutar_smoke_test"><div class="symbol-sig">def ejecutar_smoke_test(ollama_url: str, modelo: str, num_ctx: int, keep_alive: str, timeout: int, temperatura: float, solo_verificar: bool=False) -&gt; dict[str, Any]</div><p class="symbol-doc">Ejecuta el smoke test contra un servidor Ollama y devuelve sus métricas.
 
 Args:
     ollama_url: URL base del servidor Ollama (ej. ``http://localhost:11434``).
@@ -47,9 +47,12 @@ Args:
     keep_alive: Valor de ``keep_alive`` enviado en la raíz del JSON.
     timeout: Timeout HTTP en segundos para la petición ``/api/chat``.
     temperatura: Temperatura determinista de evaluación (0.1–0.2 recomendado).
+    solo_verificar: Si es ``True``, ejecuta solo los pasos 1 y 2
+        (``/api/tags`` y ``verificar_modelo()``) sin lanzar inferencia.
 
 Returns:
-    Diccionario con latencia total, ``load_duration_s``, tokens evaluados,
+    Diccionario con estado de conectividad, modelo y (si ``solo_verificar``
+    es ``False``) latencia total, ``load_duration_s``, tokens evaluados,
     velocidad ``tok_s`` y JSON parseado devuelto por el modelo.
 
 Raises:
@@ -60,7 +63,7 @@ Args:
     argv: Lista opcional de argumentos CLI (por defecto ``sys.argv[1:]``).
 
 Returns:
-    ``0`` si los tres pasos pasan correctamente, ``1`` en caso de error.</p><div class="meta-line">smoke_test_ollama.py:152</div></div>
+    ``0`` si los tres pasos pasan correctamente, ``1`` en caso de error.</p><div class="meta-line">smoke_test_ollama.py:167</div></div>
     </article>
   </main>
 </div>

@@ -48,10 +48,11 @@
 <ol><li><strong>Copiar el proyecto al OptiPlex 7050</strong> (por ejemplo en <code>/home/profesor/evaluador-dam-datos/</code>):</li></ol>
 <pre><code class="language-bash">   mkdir -p ~/evaluador-dam-datos/evaluador-dam ~/evaluador-dam-datos/evaluaciones_moodle ~/evaluador-dam-datos/SdAs_Repaso_Ampliacion
    # Copia evaluador-dam desde Windows (por scp o desde Git)</code></pre>
-<ol><li><strong>Configurar <code>config_moodle.json</code> en Linux</strong> (ejecuta el asistente una vez y añade <code>ollama_url</code> + <code>wol_mac</code>):</li></ol>
+<ol><li><strong>Configurar <code>config_moodle.json</code> y secretos en Linux</strong> (ejecuta el asistente una vez y añade <code>ollama_url</code> + <code>wol_mac</code>):</li></ol>
 <pre><code class="language-bash">   cd ~/evaluador-dam-datos/evaluador-dam
    python3 moodle_auto.py --configurar
    chmod 600 config_moodle.json</code></pre>
+<blockquote><strong>Modelo de secretos en Ubuntu Server:</strong> al no existir Windows DPAPI en Linux, deja el token/contraseña vacío en <code>config_moodle.json</code> y defínelos mediante variables de entorno (<code>MOODLE_TOKEN</code> o <code>MOODLE_PASSWORD</code>) en un <code>EnvironmentFile</code> protegido con <code>chmod 600</code> (tienen prioridad sobre el JSON). El guardado <code>b64:</code> en <code>config_moodle.json</code> es <strong>opt-in explícito</strong> (<code>EVALUADOR_PERMITIR_SECRETO_B64=1</code> o confirmación en el asistente) y <strong>NO es cifrado</strong> (solo codificación reversible).</blockquote>
 <p>Edita <code>config_moodle.json</code> y ajusta estas líneas con la IP y MAC reales de <code>PC-GPU</code>:</p>
 <pre><code class="language-json">   &quot;ollama_url&quot;: &quot;http://192.168.1.50:11434&quot;,
    &quot;wol_mac&quot;: &quot;AA:BB:CC:DD:EE:FF&quot;,
@@ -60,10 +61,12 @@
 <ol><li><strong>Probar Wake-on-LAN desde el 7050</strong>:</li></ol>
 <pre><code class="language-bash">   python3 ~/evaluador-dam-datos/evaluador-dam/wol_gpu.py --mac AA:BB:CC:DD:EE:FF --ollama-url http://192.168.1.50:11434</code></pre>
 <ol><li><strong>Crear servicio <code>systemd</code> para el Menú Central HTML (solo en la IP privada de Tailscale y con contraseña)</strong>:</li></ol>
-<p>Crea el archivo de credenciales protegido:</p>
+<p>Crea el archivo de credenciales protegido (incluyendo <code>MOODLE_TOKEN</code> o <code>MOODLE_PASSWORD</code> si quieres mantener <code>config_moodle.json</code> libre de secretos):</p>
 <pre><code class="language-bash">   cat &lt;&lt; &#x27;EOF&#x27; | sudo tee /etc/evaluador-dam-panel.env &gt; /dev/null
    PANEL_DAM_USER=profesor
    PANEL_DAM_PASSWORD=CAMBIA_ESTA_CONTRASENA_LARGA
+   MOODLE_TOKEN=PEGA_AQUI_TU_TOKEN_API_O_DEJA_MOODLE_PASSWORD
+   # MOODLE_PASSWORD=CAMBIA_ESTA_CLAVE_SI_USAS_MODO_WEB
    EOF
    sudo chmod 600 /etc/evaluador-dam-panel.env</code></pre>
 <p>Crea el servicio <code>/etc/systemd/system/evaluador-dam-panel.service</code> (sustituye <code>100.64.0.10</code> por la salida de <code>tailscale ip -4</code>):</p>
@@ -88,8 +91,9 @@
    sudo systemctl enable --now evaluador-dam-panel
    sudo systemctl status evaluador-dam-panel</code></pre>
 <ol><li><strong>Programar el cron nocturno en el 7050</strong> (<code>crontab -e</code>):</li></ol>
-<pre><code class="language-cron">   # Cada noche a las 23:00: comprueba Moodle; si hay tareas pendientes despierta PC-GPU por WoL y evalúa
-   0 23 * * * /usr/bin/python3 /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.py --log /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.log</code></pre>
+<pre><code class="language-cron">   # Cada noche a las 23:00: carga el EnvironmentFile 0600, comprueba Moodle y despierta PC-GPU por WoL si hay pendientes
+   0 23 * * * set -a; . /etc/evaluador-dam-panel.env; set +a; /usr/bin/python3 /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.py --log /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.log</code></pre>
+<p><em>(Para abrir el panel puntualmente en local dentro del 7050 sin <code>systemd</code>, puedes ejecutar <code>./abrir_panel_dam.sh</code>.)</em></p>
 <hr>
 <h2 id="paso-3-trabajar-en-remoto-desde-el-instituto-o-el-m-vil">Paso 3 · Trabajar en remoto desde el instituto o el móvil</h2>
 <ol><li>Instala <strong>Tailscale</strong> en tu portátil del instituto (o móvil) e inicia sesión con la misma cuenta.</li><li>Abre en el navegador:</li></ol>

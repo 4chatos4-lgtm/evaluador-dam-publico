@@ -284,11 +284,89 @@ def _auditar_doc_codigo(repo: Path, archivos: list[Path]) -> tuple[int, int, lis
     return total, docs, faltantes
 
 
+def _auditar_historial_git(repo: Path) -> list[str]:
+    """Inspecciona todos los commits en ``git log --all`` buscando archivos prohibidos y secretos.
+
+    Args:
+        repo: Directorio raíz del repositorio Git.
+
+    Returns:
+        Lista de errores bloqueantes detectados en el historial.
+    """
+    if not (repo / ".git").exists():
+        return []
+    errores: list[str] = []
+    vistos_archivos: set[str] = set()
+
+    # 1) Archivos prohibidos en cualquier commit del historial
+    try:
+        out_files = subprocess.check_output(
+            ["git", "-C", str(repo), "log", "--all", "--name-only", "--pretty=format:COMMIT:%H"],
+            stderr=subprocess.DEVNULL,
+        )
+        commit_actual = "desconocido"
+        for linea in out_files.decode("utf-8", errors="replace").splitlines():
+            linea = linea.strip()
+            if not linea:
+                continue
+            if linea.startswith("COMMIT:"):
+                commit_actual = linea[7:17]
+                continue
+            prob = _es_archivo_prohibido(Path(linea))
+            if prob and linea not in vistos_archivos:
+                vistos_archivos.add(linea)
+                errores.append(f"Historial commit {commit_actual}: {prob}")
+    except Exception:
+        pass
+
+    # 2) Secretos en líneas añadidas en cualquier commit del historial
+    try:
+        out_diff = subprocess.check_output(
+            ["git", "-C", str(repo), "log", "--all", "-p", "--no-color", "--unified=0"],
+            stderr=subprocess.DEVNULL,
+        )
+        commit_actual = "desconocido"
+        archivo_actual = ""
+        for raw_linea in out_diff.decode("utf-8", errors="replace").splitlines():
+            if raw_linea.startswith("commit "):
+                commit_actual = raw_linea.split()[1][:10]
+                continue
+            if raw_linea.startswith("+++ b/"):
+                archivo_actual = raw_linea[6:].strip()
+                continue
+            if raw_linea.startswith("+") and not raw_linea.startswith("+++"):
+                nombre_base = Path(archivo_actual).name
+                if nombre_base in ("auditar_repo.py", "auditar_seguridad.py"):
+                    continue
+                contenido = raw_linea[1:]
+                for etiqueta, patron in PATRONES_SECRETOS:
+                    if patron.search(contenido):
+                        errores.append(
+                            f"Posible secreto en historial ({etiqueta}) commit {commit_actual} ({archivo_actual})"
+                        )
+    except Exception:
+        pass
+
+    return errores
+
+
 def auditar_repositorio(
     repo: Path,
     exigir_docs: bool = False,
     comprobar_doc_codigo: bool = False,
+    auditar_historial: bool = False,
 ) -> tuple[list[str], list[str]]:
+    """Audita el repositorio antes de hacer commit o push a GitHub.
+
+    Args:
+        repo: Ruta raíz del repositorio a auditar.
+        exigir_docs: Si es ``True``, falla si faltan los documentos principales.
+        comprobar_doc_codigo: Si es ``True``, informa la cobertura de docstrings/JSDoc/Javadoc.
+        auditar_historial: Si es ``True``, analiza todos los commits en ``git log --all``.
+
+    Returns:
+        Tupla ``(errores, avisos)``.
+    """
     errores: list[str] = []
     avisos: list[str] = []
 
@@ -317,6 +395,9 @@ def auditar_repositorio(
 
     errores.extend(_verificar_enlaces_markdown(repo, archivos))
 
+    if auditar_historial:
+        errores.extend(_auditar_historial_git(repo))
+
     if comprobar_doc_codigo:
         total, docs, faltantes = _auditar_doc_codigo(repo, archivos)
         if total > 0:
@@ -343,6 +424,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Informa de la cobertura de Javadoc, JSDoc y docstrings Python en elementos públicos.",
     )
+    parser.add_argument(
+        "--auditar-historial",
+        action="store_true",
+        help="Inspecciona todos los commits en git log --all buscando archivos prohibidos y secretos.",
+    )
     args = parser.parse_args(argv)
 
     repo = Path(args.repo).resolve()
@@ -354,6 +440,7 @@ def main(argv: list[str] | None = None) -> int:
         repo,
         exigir_docs=args.exigir_docs,
         comprobar_doc_codigo=args.comprobar_doc_codigo,
+        auditar_historial=args.auditar_historial,
     )
     print(f"Auditoría GitHub · {repo}")
     if avisos:

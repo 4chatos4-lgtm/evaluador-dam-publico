@@ -4,7 +4,9 @@ Guía práctica para el uso diario del **Evaluador DAM** desde el Panel Central 
 
 ## 1. Panel Central HTML (flujo recomendado)
 
-En Windows haz doble clic en `Abrir_Panel_DAM.bat` (o ejecuta `python panel_web.py`). Se abrirá el navegador en `http://127.0.0.1:8765`.
+En Windows haz doble clic en `Abrir_Panel_DAM.bat`; en Linux/macOS ejecuta `./abrir_panel_dam.sh` (o `python3 panel_web.py`). Se abrirá el navegador en `http://127.0.0.1:8765`.
+
+> El panel incluye protección CSRF (`hmac.compare_digest`), cabeceras CSP/`X-Frame-Options: DENY`/`nosniff`/`Referrer-Policy`, validación de `Host`/`Origin`/`Sec-Fetch-Site`, límites de tamaño de petición (`413`) y bloqueo temporal `429` tras 5 fallos de autenticación Basic Auth en 60 s. El botón **Probar Ollama** ejecuta `smoke_test_ollama.py --solo-verificar` directamente (sin `python -c`).
 
 ### Tarjetas superiores de estado
 - **Ollama local:** comprueba si el servidor Ollama responde y si el modelo activo (`qwen2.5-coder:32b` o el indicado en `config_moodle.json` / `OLLAMA_MODEL`) está disponible.
@@ -55,6 +57,9 @@ python evaluador.py --entregas entregas --inspeccionar
 # Reevaluar una tarea concreta de Moodle por su ID (forzando actualización)
 python moodle_auto.py --tarea 1001 --forzar --incluir-antiguas --perfil profundo
 
+# Comprobar conectividad y disponibilidad del modelo en Ollama (sin inferencia)
+python smoke_test_ollama.py --solo-verificar
+
 # Comprobar conectividad, modelo activo y velocidad real en Ollama (sin tocar datos)
 python smoke_test_ollama.py
 
@@ -79,6 +84,8 @@ python preparar_practica.py --modulo di --enunciado practica_ui.pdf
 | Error `out of memory` / `CUDA error` | VRAM justa al cargar contexto largo con muchas imágenes | El cliente reduce `num_ctx` automáticamente en el reintento; si persiste, cierra apps con GPU o usa perfil `rapido` |
 | PDF marcado como `REVISION_MANUAL` | PDF escaneado, vectorial (*Print to PDF*) o archivo dañado | Instala `python -m pip install pymupdf` y pulsa **Reevaluar alumno** en el bloque de alertas |
 | `PermissionError` al reevaluar un alumno en Windows | El PDF antiguo sigue abierto en un visor PDF | Cierra la pestaña del PDF en el visor y vuelve a pulsar **Reevaluar alumno** |
-| Moodle devuelve error de sesión | Caducó la cookie o cambió la contraseña de Moodle | Ejecuta `Configurar_Moodle.bat` (`python moodle_auto.py --configurar`) |
+| Moodle devuelve error de sesión | Caducó la cookie, cambió la contraseña o falta `MOODLE_TOKEN`/`MOODLE_PASSWORD` | Actualiza las variables de entorno o ejecuta `Configurar_Moodle.bat` (`python moodle_auto.py --configurar`) |
+| `429 Too Many Requests` en el panel remoto | 5 intentos fallidos de HTTP Basic Auth en menos de 60 s desde la misma IP | Espera los segundos indicados en la cabecera `Retry-After` y vuelve a iniciar sesión con las credenciales correctas |
+| `RuntimeError` por DPAPI al guardar credenciales | En Linux/macOS no existe DPAPI y Base64 no tiene opt-in | Usa `MOODLE_TOKEN` / `MOODLE_PASSWORD` en entorno (recomendado) o activa `EVALUADOR_PERMITIR_SECRETO_B64=1` solo con `chmod 0600` |
 
 > Para consultar todas las guías y la referencia de API Python/JSDoc/Javadoc con buscador offline, abre [docs/html/index.html](html/index.html).

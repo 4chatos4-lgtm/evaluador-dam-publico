@@ -43,12 +43,13 @@ Arquitectura:
    mkdir -p ~/evaluador-dam-datos/evaluador-dam ~/evaluador-dam-datos/evaluaciones_moodle ~/evaluador-dam-datos/SdAs_Repaso_Ampliacion
    # Copia evaluador-dam desde Windows (por scp o desde Git)
    ```
-4. **Configurar `config_moodle.json` en Linux** (ejecuta el asistente una vez y añade `ollama_url` + `wol_mac`):
+4. **Configurar `config_moodle.json` y secretos en Linux** (ejecuta el asistente una vez y añade `ollama_url` + `wol_mac`):
    ```bash
    cd ~/evaluador-dam-datos/evaluador-dam
    python3 moodle_auto.py --configurar
    chmod 600 config_moodle.json
    ```
+   > **Modelo de secretos en Ubuntu Server:** al no existir Windows DPAPI en Linux, deja el token/contraseña vacío en `config_moodle.json` y defínelos mediante variables de entorno (`MOODLE_TOKEN` o `MOODLE_PASSWORD`) en un `EnvironmentFile` protegido con `chmod 600` (tienen prioridad sobre el JSON). El guardado `b64:` en `config_moodle.json` es **opt-in explícito** (`EVALUADOR_PERMITIR_SECRETO_B64=1` o confirmación en el asistente) y **NO es cifrado** (solo codificación reversible).
    Edita `config_moodle.json` y ajusta estas líneas con la IP y MAC reales de `PC-GPU`:
    ```json
    "ollama_url": "http://192.168.1.50:11434",
@@ -61,11 +62,13 @@ Arquitectura:
    python3 ~/evaluador-dam-datos/evaluador-dam/wol_gpu.py --mac AA:BB:CC:DD:EE:FF --ollama-url http://192.168.1.50:11434
    ```
 6. **Crear servicio `systemd` para el Menú Central HTML (solo en la IP privada de Tailscale y con contraseña)**:
-   Crea el archivo de credenciales protegido:
+   Crea el archivo de credenciales protegido (incluyendo `MOODLE_TOKEN` o `MOODLE_PASSWORD` si quieres mantener `config_moodle.json` libre de secretos):
    ```bash
    cat << 'EOF' | sudo tee /etc/evaluador-dam-panel.env > /dev/null
    PANEL_DAM_USER=profesor
    PANEL_DAM_PASSWORD=CAMBIA_ESTA_CONTRASENA_LARGA
+   MOODLE_TOKEN=PEGA_AQUI_TU_TOKEN_API_O_DEJA_MOODLE_PASSWORD
+   # MOODLE_PASSWORD=CAMBIA_ESTA_CLAVE_SI_USAS_MODO_WEB
    EOF
    sudo chmod 600 /etc/evaluador-dam-panel.env
    ```
@@ -96,9 +99,10 @@ Arquitectura:
    ```
 7. **Programar el cron nocturno en el 7050** (`crontab -e`):
    ```cron
-   # Cada noche a las 23:00: comprueba Moodle; si hay tareas pendientes despierta PC-GPU por WoL y evalúa
-   0 23 * * * /usr/bin/python3 /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.py --log /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.log
+   # Cada noche a las 23:00: carga el EnvironmentFile 0600, comprueba Moodle y despierta PC-GPU por WoL si hay pendientes
+   0 23 * * * set -a; . /etc/evaluador-dam-panel.env; set +a; /usr/bin/python3 /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.py --log /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.log
    ```
+   *(Para abrir el panel puntualmente en local dentro del 7050 sin `systemd`, puedes ejecutar `./abrir_panel_dam.sh`.)*
 
 ---
 

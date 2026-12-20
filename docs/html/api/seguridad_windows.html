@@ -34,11 +34,39 @@ Sin dependencias externas:
   - Comprueba si Ollama está respondiendo y, si no lo está en localhost, lo arranca.
   - Muestra una notificación discreta de escritorio en Windows cuando se evalúan tareas nuevas.</pre>
 <h2>Funciones públicas</h2>
-<div class="symbol-card" id="fn-proteger_secreto"><div class="symbol-sig">def proteger_secreto(texto: str) -&gt; str</div><p class="symbol-doc">Cifra un secreto usando DPAPI en Windows (o prefijo b64 en otros SO).</p><div class="meta-line">seguridad_windows.py:114</div></div>
-<div class="symbol-card" id="fn-desproteger_secreto"><div class="symbol-sig">def desproteger_secreto(valor: str) -&gt; str</div><p class="symbol-doc">Descifra un secreto protegido con proteger_secreto (o base64 heredado).</p><div class="meta-line">seguridad_windows.py:128</div></div>
-<div class="symbol-card" id="fn-restringir_permisos_archivo_windows"><div class="symbol-sig">def restringir_permisos_archivo_windows(ruta: Path) -&gt; None</div><p class="symbol-doc">Restringe ACL en Windows al usuario actual (best-effort) o chmod 0600 en POSIX.</p><div class="meta-line">seguridad_windows.py:147</div></div>
-<div class="symbol-card" id="fn-asegurar_ollama_activo"><div class="symbol-sig">def asegurar_ollama_activo(base_url: str=&#x27;http://localhost:11434&#x27;, espera_seg: int=18) -&gt; bool</div><p class="symbol-doc">Verifica que Ollama esté activo; si es localhost y está detenido, lo arranca.</p><div class="meta-line">seguridad_windows.py:187</div></div>
-<div class="symbol-card" id="fn-notificar_windows"><div class="symbol-sig">def notificar_windows(titulo: str, mensaje: str) -&gt; None</div><p class="symbol-doc">Muestra una notificación globo discreta en Windows (sin efecto en otros SO).</p><div class="meta-line">seguridad_windows.py:230</div></div>
+<div class="symbol-card" id="fn-proteger_secreto"><div class="symbol-sig">def proteger_secreto(texto: str, permitir_b64: bool | None=None) -&gt; str</div><p class="symbol-doc">Cifra un secreto usando DPAPI en Windows o exige opt-in para Base64.
+
+Args:
+    texto: Secreto en texto plano (token o contraseña).
+    permitir_b64: Controla si se permite guardar en Base64 (no cifrado)
+        cuando DPAPI no está disponible. Si es ``None``, se consulta la
+        variable de entorno ``EVALUADOR_PERMITIR_SECRETO_B64=1``.
+
+Returns:
+    Cadena con prefijo ``dpapi:`` (Windows DPAPI) o ``b64:`` (solo con
+    opt-in explícito).
+
+Raises:
+    RuntimeError: Si DPAPI no está disponible y no se otorgó opt-in
+        explícito para Base64.</p><div class="meta-line">seguridad_windows.py:121</div></div>
+<div class="symbol-card" id="fn-desproteger_secreto"><div class="symbol-sig">def desproteger_secreto(valor: str, permitir_b64: bool | None=None) -&gt; str</div><p class="symbol-doc">Descifra un secreto protegido con ``proteger_secreto`` o Base64 heredado.
+
+Args:
+    valor: Secreto con prefijo ``dpapi:``, ``b64:`` o Base64 heredado sin
+        prefijo.
+    permitir_b64: Si es ``False``, rechaza formatos ``b64:`` y heredados
+        sin prefijo con ``RuntimeError``. Si es ``True`` o ``None``, los
+        decodifica emitiendo un ``RuntimeWarning``.
+
+Returns:
+    Secreto en texto plano.
+
+Raises:
+    RuntimeError: Si el secreto es ``dpapi:`` fuera de Windows o si es
+        ``b64:``/heredado y ``permitir_b64 is False``.</p><div class="meta-line">seguridad_windows.py:166</div></div>
+<div class="symbol-card" id="fn-restringir_permisos_archivo_windows"><div class="symbol-sig">def restringir_permisos_archivo_windows(ruta: Path) -&gt; None</div><p class="symbol-doc">Restringe ACL en Windows al usuario actual (best-effort) o chmod 0600 en POSIX.</p><div class="meta-line">seguridad_windows.py:221</div></div>
+<div class="symbol-card" id="fn-asegurar_ollama_activo"><div class="symbol-sig">def asegurar_ollama_activo(base_url: str=&#x27;http://localhost:11434&#x27;, espera_seg: int=18) -&gt; bool</div><p class="symbol-doc">Verifica que Ollama esté activo; si es localhost y está detenido, lo arranca.</p><div class="meta-line">seguridad_windows.py:261</div></div>
+<div class="symbol-card" id="fn-notificar_windows"><div class="symbol-sig">def notificar_windows(titulo: str, mensaje: str) -&gt; None</div><p class="symbol-doc">Muestra una notificación globo discreta en Windows (sin efecto en otros SO).</p><div class="meta-line">seguridad_windows.py:304</div></div>
     </article>
   </main>
 </div>

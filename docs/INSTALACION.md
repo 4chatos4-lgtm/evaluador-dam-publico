@@ -22,15 +22,24 @@ cd evaluador-dam
 ## 3. Instalar Ollama y el modelo principal (y visión opcional)
 
 1. Instala Ollama desde [https://ollama.com](https://ollama.com).
-2. Descarga el modelo principal por defecto (y opcionalmente un modelo multimodal para entregas con capturas):
+2. Descarga el modelo principal según tu hardware (por defecto `qwen2.5-coder:32b`, y opcionalmente `gemma4:12b` para capturas):
    ```bash
    ollama pull qwen2.5-coder:32b
    # Opcional para capturas/imágenes:
    ollama pull gemma4:12b
    ```
+
+   | Hardware disponible | Modelo recomendado | Variable de entorno |
+   |---|---|---|
+   | **8 GB VRAM** | `qwen2.5-coder:7b` | `OLLAMA_MODEL=qwen2.5-coder:7b` |
+   | **12 GB VRAM** | `qwen2.5-coder:14b` *(o `gemma4:12b` con visión)* | `OLLAMA_MODEL=qwen2.5-coder:14b` |
+   | **12 GB VRAM + 32 GB RAM (híbrido)** | `qwen2.5-coder:32b` *(por defecto)* | `OLLAMA_MODEL=qwen2.5-coder:32b` |
+   | **24+ GB VRAM** | `qwen2.5-coder:32b` (contexto ampliado) | `OLLAMA_MODEL=qwen2.5-coder:32b OLLAMA_NUM_CTX=12288` |
+
 3. Verifica conectividad, disponibilidad del modelo y velocidad real:
    ```bash
-   python smoke_test_ollama.py
+   python smoke_test_ollama.py --solo-verificar   # Solo conectividad y modelo (sin inferencia)
+   python smoke_test_ollama.py                    # Prueba completa con JSON y tok/s
    ollama ps
    ```
 
@@ -54,9 +63,10 @@ Ejecuta el asistente interactivo (Windows: doble clic en `Configurar_Moodle.bat`
 python moodle_auto.py --configurar
 ```
 
-El asistente crea `config_moodle.json` (excluido de Git en `.gitignore`):
-- En **Windows**, la contraseña o token se cifra con **Windows DPAPI** (solo descifrable por tu usuario en ese PC).
-- En **Linux**, el archivo se protege automáticamente con permisos `0600`.
+El asistente crea `config_moodle.json` (excluido de Git en `.gitignore`) siguiendo un modelo de secretos *fail-closed*:
+- En **Windows**, el token o contraseña se cifra con **Windows DPAPI** (`dpapi:...`, solo descifrable por tu usuario en ese PC).
+- En **Linux / macOS / Ubuntu Server**, no hay DPAPI: se recomienda dejar el secreto vacío en `config_moodle.json` y definir **`MOODLE_TOKEN`** (API REST) o **`MOODLE_PASSWORD`** (sesión web) como variables de entorno o en un `EnvironmentFile` con permisos `0600`. Ambas variables tienen prioridad sobre `config_moodle.json`.
+- El guardado en **Base64 (`b64:`)** requiere opt-in explícito (confirmación interactiva en `--configurar` o `EVALUADOR_PERMITIR_SECRETO_B64=1`) y se protege con `chmod 0600`. **Base64 es codificación reversible, NO cifrado.**
 
 Puedes consultar [config_moodle.ejemplo.json](../config_moodle.ejemplo.json) para ver todos los campos disponibles, incluidos los perfiles y Wake-on-LAN:
 
@@ -96,9 +106,18 @@ Consulta la guía completa paso a paso en [GUIA_SERVIDOR_OPTIPLEX_7050.md](../GU
 Ejecuta la suite completa de pruebas unitarias:
 
 ```bash
-python test_evaluador.py
+python3 -m unittest discover -s . -p "test_*.py"
 ```
 
-El resultado esperado es `Ran 32 tests ... OK`.
+El resultado esperado es `Ran 35 tests ... OK`.
+
+Para auditar seguridad, secretos, historial Git y documentación (equivalente a `.github/workflows/ci.yml`):
+
+```bash
+python3 .agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial
+python3 .agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial
+```
+
+Para abrir el Panel Central HTML en Linux/macOS puedes ejecutar `./abrir_panel_dam.sh` (o `Abrir_Panel_DAM.bat` en Windows).
 
 La documentación completa y la referencia de API navegable están disponibles en [docs/html/index.html](html/index.html) (puedes regenerarla tras cambios en código o guías con `python generar_docs_html.py`).

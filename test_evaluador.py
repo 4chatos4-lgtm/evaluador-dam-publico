@@ -1088,8 +1088,8 @@ class EvaluadorTests(unittest.TestCase):
                     cuad2 = actualizar_cuaderno_lomloe_modulo(carpeta_mod, "si")
                     self.assertIsNotNone(cuad2)
 
-        # 5) Cifrado/descifrado de credenciales
-        cif = proteger_secreto("MiClaveMoodle_2026!")
+        # 5) Cifrado/descifrado de credenciales (con opt-in explícito si no hay DPAPI)
+        cif = proteger_secreto("MiClaveMoodle_2026!", permitir_b64=True)
         self.assertEqual(desproteger_secreto(cif), "MiClaveMoodle_2026!")
 
     def test_seguridad_zip_slip_zip_bomb_symlinks_y_di(self) -> None:
@@ -2790,6 +2790,280 @@ class EvaluadorTests(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_hardening_seguridad_secretos_y_entorno_moodle(self) -> None:
+        import os
+        import warnings
+        from unittest.mock import patch
+        from moodle_auto import _resolver_password_moodle, _resolver_token_moodle
+        from seguridad_windows import desproteger_secreto, proteger_secreto
+
+        # 1) Fail-closed en no-Windows sin opt-in
+        with patch("seguridad_windows.sys.platform", "linux"), patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("EVALUADOR_PERMITIR_SECRETO_B64", None)
+            with self.assertRaises(RuntimeError):
+                proteger_secreto("SecretoPrueba123")
+
+            # 2) Opt-in por variable de entorno emite RuntimeWarning y genera b64:
+            with patch.dict(os.environ, {"EVALUADOR_PERMITIR_SECRETO_B64": "1"}):
+                with warnings.catch_warnings(record=True) as ws:
+                    warnings.simplefilter("always")
+                    cif = proteger_secreto("SecretoPrueba123")
+                self.assertTrue(cif.startswith("b64:"))
+                self.assertTrue(any(issubclass(w.category, RuntimeWarning) for w in ws))
+
+            # 3) desproteger_secreto rechaza b64: y heredado si permitir_b64=False
+            with self.assertRaises(RuntimeError):
+                desproteger_secreto(cif, permitir_b64=False)
+            with self.assertRaises(RuntimeError):
+                desproteger_secreto("U2VjcmV0b0hlcmVkYWRv", permitir_b64=False)
+
+            # 4) desproteger_secreto emite RuntimeWarning cuando lee b64: o heredado
+            with warnings.catch_warnings(record=True) as ws_b64:
+                warnings.simplefilter("always")
+                self.assertEqual(desproteger_secreto(cif), "SecretoPrueba123")
+            self.assertTrue(any(issubclass(w.category, RuntimeWarning) for w in ws_b64))
+
+        # 5) Prioridad de MOODLE_TOKEN y MOODLE_PASSWORD sobre config_moodle.json
+        cfg_api = {"token_protegido": proteger_secreto("token_json", permitir_b64=True)}
+        cfg_web = {"password_protegida": proteger_secreto("pwd_json", permitir_b64=True)}
+        with patch.dict(os.environ, {"MOODLE_TOKEN": "tok_env_prioritario", "MOODLE_PASSWORD": "pwd_env_prioritaria"}):
+            self.assertEqual(_resolver_token_moodle(cfg_api), "tok_env_prioritario")
+            self.assertEqual(_resolver_password_moodle(cfg_web), "pwd_env_prioritaria")
+
+    def test_hardening_panel_web_y_smoke_solo_verificar(self) -> None:
+        import base64
+        import http.client
+        import urllib.error
+        import urllib.request
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from panel_web import _construir_accion, _leer_o_plantilla_rubrica, crear_servidor
+        import smoke_test_ollama
+
+        # 1) smoke_test_ollama --solo-verificar no llama a /api/chat
+        llamadas_chat = {"n": 0}
+
+        class _MockTagsOnly(BaseHTTPRequestHandler):
+            def log_message(self, fmt: str, *args: object) -> None:
+                return
+
+            def do_GET(self) -> None:
+                if self.path == "/api/tags":
+                    body = json.dumps({"models": [{"name": "qwen2.5-coder:32b"}]}).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                self.send_error(404)
+
+            def do_POST(self) -> None:
+                llamadas_chat["n"] += 1
+                self.send_error(500)
+
+        srv_ol = ThreadingHTTPServer(("127.0.0.1", 0), _MockTagsOnly)
+        port_ol = srv_ol.server_address[1]
+        threading.Thread(target=srv_ol.serve_forever, daemon=True).start()
+        try:
+            rc = smoke_test_ollama.main([
+                "--ollama-url", f"http://127.0.0.1:{port_ol}",
+                "--modelo", "qwen2.5-coder:32b",
+                "--solo-verificar",
+            ])
+            self.assertEqual(rc, 0)
+            self.assertEqual(llamadas_chat["n"], 0)
+        finally:
+            srv_ol.shutdown()
+            srv_ol.server_close()
+
+        # 2) probar_ollama en panel_web usa smoke_test_ollama.py --solo-verificar sin python -c
+        cmd_ol, _, _, _ = _construir_accion("probar_ollama", {}, BASE_DIR)
+        self.assertIsNotNone(cmd_ol)
+        assert cmd_ol is not None
+        self.assertNotIn("-c", cmd_ol)
+        self.assertTrue(any(p.endswith("smoke_test_ollama.py") for p in cmd_ol))
+        self.assertIn("--solo-verificar", cmd_ol)
+
+        # 3) Validaciones de alumno y mod_clave en panel_web
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            code_dir = root / "evaluador-dam"
+            code_dir.mkdir()
+            (code_dir / "menu_central.html").write_text("<html>__PANEL_TOKEN__</html>", encoding="utf-8")
+            (code_dir / "plantillas_dam").mkdir()
+            tarea_ok = root / "evaluaciones_moodle" / "SI" / "Tarea1"
+            (tarea_ok / "entregas").mkdir(parents=True)
+            for mal_alumno in ("--flag", "../etc/passwd", "a/b", "a\\b", "a..b", "a\nb"):
+                with self.assertRaises(ValueError):
+                    _construir_accion(
+                        "reevaluar_alumno",
+                        {"ruta_tarea": str(tarea_ok), "carpeta_alumno": mal_alumno},
+                        code_dir,
+                    )
+            tarea_mod_mal = root / "evaluaciones_moodle" / "SI-HACK" / "Tarea1"
+            (tarea_mod_mal / "entregas").mkdir(parents=True)
+            with self.assertRaises(ValueError):
+                _leer_o_plantilla_rubrica(str(tarea_mod_mal), code_dir)
+            with self.assertRaises(ValueError):
+                _construir_accion(
+                    "reevaluar_alumno",
+                    {"ruta_tarea": str(tarea_mod_mal), "carpeta_alumno": "Alumno_1"},
+                    code_dir,
+                )
+
+        # 4) Cabeceras de seguridad, Host/Origin/Sec-Fetch-Site, 413 y 400
+        srv, tok = crear_servidor("127.0.0.1", 0, BASE_DIR)
+        port = srv.server_address[1]
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/api/estado")
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.getheader("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(resp.getheader("X-Frame-Options"), "DENY")
+            self.assertEqual(resp.getheader("Referrer-Policy"), "no-referrer")
+            self.assertIn("default-src 'self'", resp.getheader("Content-Security-Policy") or "")
+            conn.close()
+
+            # Cabeceras también en respuestas de error (404)
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/no-existe")
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 404)
+            self.assertEqual(resp.getheader("X-Content-Type-Options"), "nosniff")
+            conn.close()
+
+            # DNS rebinding: Host malicioso -> 403
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/api/estado", headers={"Host": "evil.example.com"})
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 403)
+            conn.close()
+
+            # Origin malicioso en POST -> 403
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request(
+                "POST",
+                "/api/ejecutar",
+                body=b"{}",
+                headers={"X-Panel-Token": tok, "Origin": "http://evil.example.com", "Content-Type": "application/json"},
+            )
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 403)
+            conn.close()
+
+            # Sec-Fetch-Site: cross-site en POST -> 403
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request(
+                "POST",
+                "/api/ejecutar",
+                body=b"{}",
+                headers={"X-Panel-Token": tok, "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json"},
+            )
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 403)
+            conn.close()
+
+            # Payload excesivo -> 413 Payload Too Large
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            grande = b'{"accion":"abrir_carpeta","relleno":"' + (b"a" * 70000) + b'"}'
+            conn.request(
+                "POST",
+                "/api/ejecutar",
+                body=grande,
+                headers={"X-Panel-Token": tok, "Content-Type": "application/json"},
+            )
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 413)
+            conn.close()
+
+            # Content-Length negativo -> 400
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request(
+                "POST",
+                "/api/ejecutar",
+                body=b"",
+                headers={"X-Panel-Token": tok, "Content-Length": "-1", "Content-Type": "application/json"},
+            )
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 400)
+            conn.close()
+
+            # Payload JSON no-dict -> 400
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request(
+                "POST",
+                "/api/ejecutar",
+                body=b"[1, 2, 3]",
+                headers={"X-Panel-Token": tok, "Content-Type": "application/json"},
+            )
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 400)
+            conn.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+        # 5) Rate limiting Basic Auth: tras 5 fallos -> 429 con Retry-After
+        srv_a, _ = crear_servidor("127.0.0.1", 0, BASE_DIR, auth_usuario="docente", auth_password="clave-ok-123")
+        port_a = srv_a.server_address[1]
+        threading.Thread(target=srv_a.serve_forever, daemon=True).start()
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        bad_cred = base64.b64encode(b"docente:clave-mala").decode("ascii")
+        try:
+            url_a = f"http://127.0.0.1:{port_a}/api/estado"
+            for _ in range(5):
+                req_bad = urllib.request.Request(url_a, headers={"Authorization": f"Basic {bad_cred}"})
+                with self.assertRaises(urllib.error.HTTPError) as ctx_401:
+                    opener.open(req_bad, timeout=5)
+                self.assertEqual(ctx_401.exception.code, 401)
+                self.assertEqual(ctx_401.exception.headers.get("X-Content-Type-Options"), "nosniff")
+
+            req_6 = urllib.request.Request(url_a, headers={"Authorization": f"Basic {bad_cred}"})
+            with self.assertRaises(urllib.error.HTTPError) as ctx_429:
+                opener.open(req_6, timeout=5)
+            self.assertEqual(ctx_429.exception.code, 429)
+            self.assertTrue(ctx_429.exception.headers.get("Retry-After"))
+        finally:
+            srv_a.shutdown()
+            srv_a.server_close()
+
+    def test_auditores_seguridad_y_repo_historial(self) -> None:
+        script_seg = BASE_DIR / ".agents" / "skills" / "ciberseguridad-proyecto" / "scripts" / "auditar_seguridad.py"
+        script_repo = BASE_DIR / ".agents" / "skills" / "publicar-github-docs" / "scripts" / "auditar_repo.py"
+        res_seg = subprocess.run(
+            [sys.executable, str(script_seg), "--repo", str(BASE_DIR), "--auditar-historial"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(res_seg.returncode, 0, msg=f"STDOUT:\n{res_seg.stdout}\nSTDERR:\n{res_seg.stderr}")
+
+        res_repo = subprocess.run(
+            [
+                sys.executable,
+                str(script_repo),
+                "--repo",
+                str(BASE_DIR),
+                "--exigir-docs",
+                "--comprobar-doc-codigo",
+                "--auditar-historial",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(res_repo.returncode, 0, msg=f"STDOUT:\n{res_repo.stdout}\nSTDERR:\n{res_repo.stderr}")
 
 
 if __name__ == "__main__":

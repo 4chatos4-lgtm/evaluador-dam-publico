@@ -460,7 +460,13 @@ def _construir_accion(
         if cand is None or not cand.is_dir():
             raise ValueError("Ruta de tarea no válida para reevaluar alumno.")
         alumno = str(params.get("carpeta_alumno") or params.get("nombre_alumno") or "").strip()
-        if not alumno or len(alumno) > 180 or any(c in alumno for c in ("\n", "\r", "\x00")):
+        if (
+            not alumno
+            or len(alumno) > 180
+            or alumno.startswith("-")
+            or ".." in alumno
+            or any(c in alumno for c in ("/", "\\", "\n", "\r", "\x00"))
+        ):
             raise ValueError("Identificador de alumno no válido.")
         ent = cand / "entregas"
         if not ent.is_dir() and (cand / "ejerciciosLinux-main").is_dir():
@@ -487,6 +493,12 @@ def _construir_accion(
             cmd.extend(["--config", str(config_local)])
         else:
             mod_clave = "si" if cand == rutas["mortadelo"].resolve() else cand.parent.name.strip().lower()
+            if not re.fullmatch(r"[a-z0-9_]+", mod_clave):
+                raise ValueError("Clave de módulo no válida.")
+            plantillas_dir = (base_dir / "plantillas_dam").resolve()
+            tpl_path = (plantillas_dir / f"{mod_clave}.json").resolve()
+            if not tpl_path.is_relative_to(plantillas_dir):
+                raise ValueError("Ruta de plantilla fuera de plantillas_dam.")
             cmd.extend(["--plantilla", mod_clave])
             enun = cand / "enunciado.md"
             if enun.is_file():
@@ -598,17 +610,20 @@ def _construir_accion(
         env_ollama = obtener_config_ollama_entorno()
         url_ol = env_ollama["ollama_url"] if env_ollama["ollama_url_env"] else str(cfg_m.get("ollama_url") or env_ollama["ollama_url"])
         mod_ol = env_ollama["modelo"] if env_ollama["modelo_env"] else str(cfg_m.get("modelo") or env_ollama["modelo"])
-        snippet = (
-            "from ollama_client import OllamaClient; "
-            f"c = OllamaClient(base_url={url_ol!r}, model={mod_ol!r}, num_ctx={env_ollama['num_ctx']}); "
-            "ms = c.listar_modelos(); "
-            "print('URL:', c.base_url); "
-            "print('Modelos instalados:', len(ms)); "
-            "print(' - ' + '\\n - '.join(ms[:15])); "
-            "c.verificar_modelo(); "
-            f"print('[OK] {mod_ol} verificado y listo.')"
+        return (
+            [
+                py,
+                str(base_dir / "smoke_test_ollama.py"),
+                "--ollama-url",
+                url_ol,
+                "--modelo",
+                mod_ol,
+                "--solo-verificar",
+            ],
+            base_dir,
+            f"smoke_test_ollama.py --solo-verificar ({mod_ol} @ {url_ol})",
+            None,
         )
-        return [py, "-c", snippet], base_dir, f"Comprobación de Ollama ({mod_ol} @ {url_ol})", None
 
     if accion == "despertar_gpu":
         cfg_m = _leer_cfg_moodle(base_dir)
@@ -665,7 +680,12 @@ def _leer_o_plantilla_rubrica(ruta_tarea_str: str, base_dir: Path) -> dict[str, 
             "contenido": ruta_ficha.read_text(encoding="utf-8"),
         }
     mod_clave = "si" if cand == rutas["mortadelo"].resolve() else cand.parent.name.strip().lower()
-    tpl_path = base_dir / "plantillas_dam" / f"{mod_clave}.json"
+    if not re.fullmatch(r"[a-z0-9_]+", mod_clave):
+        raise ValueError("Clave de módulo no válida.")
+    plantillas_dir = (base_dir / "plantillas_dam").resolve()
+    tpl_path = (plantillas_dir / f"{mod_clave}.json").resolve()
+    if not tpl_path.is_relative_to(plantillas_dir):
+        raise ValueError("Ruta de plantilla fuera de plantillas_dam.")
     rubrica_base = []
     modulo_lbl = mod_clave.upper()
     if tpl_path.is_file():
@@ -782,30 +802,158 @@ def crear_servidor(
     token = secrets.token_hex(16)
     gestor = GestorTrabajos(base_dir=base_dir)
     html_path = base_dir / "menu_central.html"
+    hosts_permitidos = {"127.0.0.1", "localhost", "::1"} if es_loopback else {host.lower().strip("[]")}
+    rate_lock = threading.Lock()
+    fallos_auth: dict[str, list[float]] = {}
+    auth_max_fallos = 5
+    auth_ventana_s = 60.0
+    csp_valor = (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "script-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+    )
+
+    def _extraer_host_cabecera(valor: str) -> str:
+        raw = valor.strip().lower()
+        if not raw:
+            return ""
+        if raw.startswith("["):
+            fin = raw.find("]")
+            if fin == -1:
+                return ""
+            return raw[1:fin]
+        if raw.count(":") == 1:
+            return raw.rsplit(":", 1)[0]
+        return raw
 
     class PanelHandler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
             return
 
+        def end_headers(self) -> None:
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy", csp_valor)
+            super().end_headers()
+
+        def _validar_host(self) -> bool:
+            hdr_host = self.headers.get("Host", "")
+            if not hdr_host:
+                return True
+            hostname = _extraer_host_cabecera(hdr_host)
+            if hostname not in hosts_permitidos:
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "Cabecera Host no permitida."})
+                return False
+            return True
+
+        def _validar_origen_post(self) -> bool:
+            sec_fetch = self.headers.get("Sec-Fetch-Site", "").strip().lower()
+            if sec_fetch == "cross-site":
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "Petición cross-site rechazada."})
+                return False
+            origin = self.headers.get("Origin", "").strip()
+            if not origin:
+                return True
+            parsed_o = urllib.parse.urlparse(origin)
+            if parsed_o.scheme not in ("http", "https"):
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "Cabecera Origin no permitida."})
+                return False
+            host_o = (parsed_o.hostname or "").lower()
+            if host_o not in hosts_permitidos:
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "Cabecera Origin no permitida."})
+                return False
+            puerto_srv = self.server.server_address[1]
+            puerto_o = parsed_o.port
+            if puerto_o is None:
+                puerto_o = 443 if parsed_o.scheme == "https" else 80
+            if puerto_o != puerto_srv:
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "Puerto de Origin no permitido."})
+                return False
+            return True
+
+        def _responder_demasiados_intentos(self, retry_after: int) -> None:
+            body = json.dumps(
+                {"error": "Demasiados intentos de autenticación fallidos. Reintenta más tarde."},
+                ensure_ascii=False,
+            ).encode("utf-8")
+            self.send_response(HTTPStatus.TOO_MANY_REQUESTS)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Retry-After", str(max(1, retry_after)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def _verificar_basic_auth(self) -> bool:
             if not usa_auth:
                 return True
+            ip_cliente = str(self.client_address[0]) if self.client_address else "desconocida"
+            ahora = time.monotonic()
+            with rate_lock:
+                recientes = [t for t in fallos_auth.get(ip_cliente, []) if (ahora - t) < auth_ventana_s]
+                if recientes:
+                    fallos_auth[ip_cliente] = recientes
+                else:
+                    fallos_auth.pop(ip_cliente, None)
+                if len(recientes) >= auth_max_fallos:
+                    retry_after = int(auth_ventana_s - (ahora - recientes[0])) + 1
+                    self._responder_demasiados_intentos(retry_after)
+                    return False
+
+            def _registrar_fallo() -> None:
+                with rate_lock:
+                    lista = [t for t in fallos_auth.get(ip_cliente, []) if (ahora - t) < auth_ventana_s]
+                    lista.append(ahora)
+                    fallos_auth[ip_cliente] = lista
+
             hdr = self.headers.get("Authorization", "")
             if not hdr.startswith("Basic "):
+                _registrar_fallo()
                 self._pedir_auth()
                 return False
             try:
                 dec = base64.b64decode(hdr[6:].strip()).decode("utf-8")
                 usr, pwd = dec.split(":", 1)
             except Exception:
+                _registrar_fallo()
                 self._pedir_auth()
                 return False
             ok_u = hmac.compare_digest(usr.encode("utf-8"), auth_usuario.encode("utf-8"))
             ok_p = hmac.compare_digest(pwd.encode("utf-8"), auth_password.encode("utf-8"))
             if not (ok_u and ok_p):
+                _registrar_fallo()
                 self._pedir_auth()
                 return False
+            with rate_lock:
+                fallos_auth.pop(ip_cliente, None)
             return True
+
+        def _leer_json_post(self, max_bytes: int) -> dict[str, Any] | None:
+            raw_len = self.headers.get("Content-Length", "0").strip()
+            try:
+                length = int(raw_len)
+            except ValueError:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Cabecera Content-Length inválida."})
+                return None
+            if length < 0:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Content-Length no puede ser negativo."})
+                return None
+            if length > max_bytes:
+                self._send_json(
+                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                    {"error": f"Payload demasiado grande (máximo {max_bytes} bytes)."},
+                )
+                return None
+            raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
+            try:
+                payload = json.loads(raw)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"JSON inválido: {exc}"})
+                return None
+            if not isinstance(payload, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "El cuerpo JSON debe ser un objeto."})
+                return None
+            return payload
 
         def _pedir_auth(self) -> None:
             self.send_response(HTTPStatus.UNAUTHORIZED)
@@ -826,6 +974,8 @@ def crear_servidor(
             self.wfile.write(body)
 
         def do_GET(self) -> None:
+            if not self._validar_host():
+                return
             if not self._verificar_basic_auth():
                 return
             parsed = urllib.parse.urlparse(self.path)
@@ -880,9 +1030,13 @@ def crear_servidor(
             self.send_error(HTTPStatus.NOT_FOUND)
 
         def do_POST(self) -> None:
+            if not self._validar_host():
+                return
             if not self._verificar_basic_auth():
                 return
-            if self.headers.get("X-Panel-Token", "") != token:
+            if not self._validar_origen_post():
+                return
+            if not hmac.compare_digest(self.headers.get("X-Panel-Token", ""), token):
                 self._send_json(HTTPStatus.FORBIDDEN, {"error": "Token de sesión inválido."})
                 return
 
@@ -894,10 +1048,10 @@ def crear_servidor(
                 return
 
             if parsed.path == "/api/rubrica":
+                payload = self._leer_json_post(262144)
+                if payload is None:
+                    return
                 try:
-                    length = int(self.headers.get("Content-Length", "0"))
-                    raw = self.rfile.read(min(length, 262144)).decode("utf-8") if length > 0 else "{}"
-                    payload = json.loads(raw)
                     res_g = _guardar_rubrica_tarea(
                         str(payload.get("ruta", "")),
                         str(payload.get("contenido", "")),
@@ -911,10 +1065,10 @@ def crear_servidor(
                 return
 
             if parsed.path == "/api/ejecutar":
+                payload = self._leer_json_post(65536)
+                if payload is None:
+                    return
                 try:
-                    length = int(self.headers.get("Content-Length", "0"))
-                    raw = self.rfile.read(min(length, 65536)).decode("utf-8") if length > 0 else "{}"
-                    payload = json.loads(raw)
                     accion = str(payload.get("accion", "")).strip()
                     params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
                     cmd, cwd, etiqueta, inmediato = _construir_accion(accion, params, base_dir)

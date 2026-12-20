@@ -41,8 +41,9 @@ def ejecutar_smoke_test(
     keep_alive: str,
     timeout: int,
     temperatura: float,
+    solo_verificar: bool = False,
 ) -> dict[str, Any]:
-    """Ejecuta el smoke test completo contra un servidor Ollama y devuelve sus métricas.
+    """Ejecuta el smoke test contra un servidor Ollama y devuelve sus métricas.
 
     Args:
         ollama_url: URL base del servidor Ollama (ej. ``http://localhost:11434``).
@@ -51,9 +52,12 @@ def ejecutar_smoke_test(
         keep_alive: Valor de ``keep_alive`` enviado en la raíz del JSON.
         timeout: Timeout HTTP en segundos para la petición ``/api/chat``.
         temperatura: Temperatura determinista de evaluación (0.1–0.2 recomendado).
+        solo_verificar: Si es ``True``, ejecuta solo los pasos 1 y 2
+            (``/api/tags`` y ``verificar_modelo()``) sin lanzar inferencia.
 
     Returns:
-        Diccionario con latencia total, ``load_duration_s``, tokens evaluados,
+        Diccionario con estado de conectividad, modelo y (si ``solo_verificar``
+        es ``False``) latencia total, ``load_duration_s``, tokens evaluados,
         velocidad ``tok_s`` y JSON parseado devuelto por el modelo.
 
     Raises:
@@ -69,12 +73,13 @@ def ejecutar_smoke_test(
         keep_alive=keep_alive,
     )
 
+    total_pasos = 2 if solo_verificar else 3
     # 1) Conectividad + 2) Disponibilidad del modelo
-    print(f"[1/3] Comprobando conectividad con {cliente.base_url}/api/tags...", flush=True)
+    print(f"[1/{total_pasos}] Comprobando conectividad con {cliente.base_url}/api/tags...", flush=True)
     modelos = cliente.listar_modelos()
     print(f"      [OK] Conectado ({len(modelos)} modelo(s) instalados).", flush=True)
 
-    print(f"[2/3] Verificando disponibilidad de '{cliente.model}'...", flush=True)
+    print(f"[2/{total_pasos}] Verificando disponibilidad de '{cliente.model}'...", flush=True)
     try:
         cliente.verificar_modelo()
     except OllamaError as exc:
@@ -82,6 +87,16 @@ def ejecutar_smoke_test(
             f"{exc}\n      Descárgalo con: ollama pull {cliente.model}"
         ) from exc
     print(f"      [OK] Modelo '{cliente.model}' listo.", flush=True)
+
+    if solo_verificar:
+        return {
+            "ollama_url": cliente.base_url,
+            "modelo": cliente.model,
+            "modelos_instalados": modelos,
+            "num_ctx": num_ctx,
+            "keep_alive": keep_alive,
+            "solo_verificar": True,
+        }
 
     # 3) Petición corta estructurada midiendo latencia y tok/s
     print(
@@ -166,6 +181,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--keep-alive", default=env_cfg["keep_alive"], help="Parámetro keep_alive.")
     parser.add_argument("--timeout", type=int, default=env_cfg["timeout"], help="Timeout en segundos.")
     parser.add_argument("--temperatura", type=float, default=env_cfg["temperatura"], help="Temperatura.")
+    parser.add_argument(
+        "--solo-verificar",
+        action="store_true",
+        help="Ejecuta solo /api/tags y verificación del modelo, sin lanzar inferencia en /api/chat.",
+    )
     args = parser.parse_args(argv)
 
     print("=" * 68)
@@ -179,10 +199,18 @@ def main(argv: list[str] | None = None) -> int:
             keep_alive=args.keep_alive,
             timeout=args.timeout,
             temperatura=args.temperatura,
+            solo_verificar=args.solo_verificar,
         )
     except OllamaError as exc:
         print(f"\n[ERROR] {exc}", file=sys.stderr, flush=True)
         return 1
+
+    if args.solo_verificar:
+        print(f"\n[OK] {res['modelo']} verificado y listo ({res['ollama_url']}).")
+        print(f"  Modelos instalados: {len(res['modelos_instalados'])}")
+        for nombre_mod in res["modelos_instalados"][:15]:
+            print(f"   - {nombre_mod}")
+        return 0
 
     print("\n[OK] Smoke test completado correctamente.")
     print(f"  Modelo:        {res['modelo']} ({res['ollama_url']})")

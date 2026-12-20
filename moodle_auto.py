@@ -722,12 +722,34 @@ class MoodleWebClient:
         return True
 
 
-def _codificar_credencial(texto: str) -> str:
-    return proteger_secreto(texto)
+def _codificar_credencial(texto: str, permitir_b64: bool | None = None) -> str:
+    return proteger_secreto(texto, permitir_b64=permitir_b64)
 
 
-def _decodificar_credencial(valor: str) -> str:
-    return desproteger_secreto(valor)
+def _decodificar_credencial(valor: str, permitir_b64: bool | None = None) -> str:
+    return desproteger_secreto(valor, permitir_b64=permitir_b64)
+
+
+def _resolver_token_moodle(cfg: dict[str, Any]) -> str:
+    """Obtiene el token API priorizando ``MOODLE_TOKEN`` sobre ``config_moodle.json``."""
+    env_tok = os.environ.get("MOODLE_TOKEN", "").strip()
+    if env_tok:
+        return env_tok
+    if cfg.get("token_protegido"):
+        return _decodificar_credencial(str(cfg["token_protegido"]))
+    return str(cfg.get("token", "")).strip()
+
+
+def _resolver_password_moodle(cfg: dict[str, Any]) -> str:
+    """Obtiene la contraseña web priorizando ``MOODLE_PASSWORD`` sobre ``config_moodle.json``."""
+    env_pwd = os.environ.get("MOODLE_PASSWORD", "")
+    if env_pwd:
+        return env_pwd
+    if cfg.get("password_protegida"):
+        return _decodificar_credencial(str(cfg["password_protegida"]))
+    if cfg.get("password_b64"):
+        return _decodificar_credencial(str(cfg["password_b64"]))
+    return str(cfg.get("password", ""))
 
 
 class MoodleClient:
@@ -1179,19 +1201,11 @@ def _sincronizar_modo_web(
 ) -> dict[str, Any]:
     """Sincroniza y evalúa usando sesión web directa (cookie MoodleSession, sin API REST)."""
     usuario = str(cfg.get("usuario", "")).strip()
-    clave = (
-        _decodificar_credencial(str(cfg["password_protegida"]))
-        if cfg.get("password_protegida")
-        else (
-            _decodificar_credencial(str(cfg["password_b64"]))
-            if cfg.get("password_b64")
-            else str(cfg.get("password", ""))
-        )
-    )
+    clave = _resolver_password_moodle(cfg)
     if not usuario or not clave:
         raise ValueError(
-            "Faltan usuario/contraseña en config_moodle.json para el modo web. "
-            "Ejecuta 'Configurar_Moodle.bat'."
+            "Faltan usuario/contraseña para el modo web (config_moodle.json o "
+            "variable de entorno MOODLE_PASSWORD). Ejecuta 'Configurar_Moodle.bat'."
         )
 
     cliente = MoodleWebClient(
@@ -1507,11 +1521,7 @@ def sincronizar_y_evaluar(
             "Ejecuta 'python moodle_auto.py --configurar' primero."
         )
 
-    token_cfg = (
-        _decodificar_credencial(str(cfg["token_protegido"]))
-        if cfg.get("token_protegido")
-        else str(cfg.get("token", "")).strip()
-    )
+    token_cfg = _resolver_token_moodle(cfg)
 
     with _bloqueo_instancia(ruta_estado.with_suffix(".lock")):
         if str(cfg.get("modo", "")).lower() == "web" or (not token_cfg and cfg.get("usuario")):
@@ -1765,6 +1775,27 @@ def sincronizar_y_evaluar(
         return resumen
 
 
+def _guardar_secreto_asistente(secreto: str, nombre_env: str) -> str:
+    """Protege una credencial en el asistente pidiendo opt-in explícito si no hay DPAPI."""
+    try:
+        return _codificar_credencial(secreto)
+    except RuntimeError:
+        print(
+            "\n[AVISO de seguridad] Este entorno no dispone de cifrado DPAPI de Windows.\n"
+            "  Base64 es solo codificación reversible (NO cifrado).\n"
+            f"  Recomendación: deja el campo vacío en config_moodle.json y define {nombre_env}\n"
+            "  como variable de entorno (o en un EnvironmentFile con permisos 0600)."
+        )
+        resp = input(
+            f"¿Guardar igualmente en config_moodle.json codificado en Base64 (chmod 0600)? [s/N] "
+            f"(N = dejar vacío para usar {nombre_env}): "
+        ).strip().lower()
+        if resp in ("s", "si", "sí", "y", "yes"):
+            return _codificar_credencial(secreto, permitir_b64=True)
+        print(f"  -> Campo dejado vacío. Define {nombre_env} antes de ejecutar moodle_auto.py.")
+        return ""
+
+
 def asistente_configuracion(ruta_cfg: Path) -> int:
     """Asistente interactivo para conectar con tu Moodle y mapear los 7 módulos DAM."""
     print("=" * 72)
@@ -1858,9 +1889,9 @@ def asistente_configuracion(ruta_cfg: Path) -> int:
     }
     if modo_guardado == "web":
         cfg["usuario"] = usuario
-        cfg["password_protegida"] = _codificar_credencial(clave)
+        cfg["password_protegida"] = _guardar_secreto_asistente(clave, "MOODLE_PASSWORD")
     else:
-        cfg["token_protegido"] = _codificar_credencial(token)
+        cfg["token_protegido"] = _guardar_secreto_asistente(token, "MOODLE_TOKEN")
     escribir_json_atomico(ruta_cfg, cfg)
     restringir_permisos_archivo_windows(ruta_cfg)
     print(f"\nConfiguración guardada en: {ruta_cfg}")

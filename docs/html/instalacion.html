@@ -33,12 +33,14 @@
 <pre><code class="language-bash">git clone &lt;URL_DE_TU_REPOSITORIO_PRIVADO&gt; evaluador-dam
 cd evaluador-dam</code></pre>
 <h2 id="3-instalar-ollama-y-el-modelo-principal-y-visi-n-opcional">3. Instalar Ollama y el modelo principal (y visión opcional)</h2>
-<ol><li>Instala Ollama desde <a href="https://ollama.com" target="_blank" rel="noopener">https://ollama.com</a>.</li><li>Descarga el modelo principal por defecto (y opcionalmente un modelo multimodal para entregas con capturas):</li></ol>
+<ol><li>Instala Ollama desde <a href="https://ollama.com" target="_blank" rel="noopener">https://ollama.com</a>.</li><li>Descarga el modelo principal según tu hardware (por defecto <code>qwen2.5-coder:32b</code>, y opcionalmente <code>gemma4:12b</code> para capturas):</li></ol>
 <pre><code class="language-bash">   ollama pull qwen2.5-coder:32b
    # Opcional para capturas/imágenes:
    ollama pull gemma4:12b</code></pre>
+<table><thead><tr><th>Hardware disponible</th><th>Modelo recomendado</th><th>Variable de entorno</th></tr></thead><tbody><tr><td><strong>8 GB VRAM</strong></td><td><code>qwen2.5-coder:7b</code></td><td><code>OLLAMA_MODEL=qwen2.5-coder:7b</code></td></tr><tr><td><strong>12 GB VRAM</strong></td><td><code>qwen2.5-coder:14b</code> <em>(o <code>gemma4:12b</code> con visión)</em></td><td><code>OLLAMA_MODEL=qwen2.5-coder:14b</code></td></tr><tr><td><strong>12 GB VRAM + 32 GB RAM (híbrido)</strong></td><td><code>qwen2.5-coder:32b</code> <em>(por defecto)</em></td><td><code>OLLAMA_MODEL=qwen2.5-coder:32b</code></td></tr><tr><td><strong>24+ GB VRAM</strong></td><td><code>qwen2.5-coder:32b</code> (contexto ampliado)</td><td><code>OLLAMA_MODEL=qwen2.5-coder:32b OLLAMA_NUM_CTX=12288</code></td></tr></tbody></table>
 <ol><li>Verifica conectividad, disponibilidad del modelo y velocidad real:</li></ol>
-<pre><code class="language-bash">   python smoke_test_ollama.py
+<pre><code class="language-bash">   python smoke_test_ollama.py --solo-verificar   # Solo conectividad y modelo (sin inferencia)
+   python smoke_test_ollama.py                    # Prueba completa con JSON y tok/s
    ollama ps</code></pre>
 <blockquote><strong>Nota sobre WSL2 + Windows:</strong> si usas Ollama instalado en Windows y ejecutas scripts desde WSL, desactiva cualquier servicio Ollama duplicado dentro de WSL (<code>sudo snap stop --disable ollama</code>) y apunta <code>--ollama-url</code> a la puerta de enlace del host Windows (p. ej. <code>http://192.168.128.1:11434</code>).</blockquote>
 <h2 id="4-activar-pymupdf-opcional-pero-muy-recomendado">4. Activar <code>PyMuPDF</code> (opcional pero muy recomendado)</h2>
@@ -48,8 +50,8 @@ cd evaluador-dam</code></pre>
 <h2 id="5-configurar-la-conexi-n-con-moodle">5. Configurar la conexión con Moodle</h2>
 <p>Ejecuta el asistente interactivo (Windows: doble clic en <code>Configurar_Moodle.bat</code>):</p>
 <pre><code class="language-bash">python moodle_auto.py --configurar</code></pre>
-<p>El asistente crea <code>config_moodle.json</code> (excluido de Git en <code>.gitignore</code>):</p>
-<ul><li>En <strong>Windows</strong>, la contraseña o token se cifra con <strong>Windows DPAPI</strong> (solo descifrable por tu usuario en ese PC).</li><li>En <strong>Linux</strong>, el archivo se protege automáticamente con permisos <code>0600</code>.</li></ul>
+<p>El asistente crea <code>config_moodle.json</code> (excluido de Git en <code>.gitignore</code>) siguiendo un modelo de secretos <em>fail-closed</em>:</p>
+<ul><li>En <strong>Windows</strong>, el token o contraseña se cifra con <strong>Windows DPAPI</strong> (<code>dpapi:...</code>, solo descifrable por tu usuario en ese PC).</li><li>En <strong>Linux / macOS / Ubuntu Server</strong>, no hay DPAPI: se recomienda dejar el secreto vacío en <code>config_moodle.json</code> y definir <strong><code>MOODLE_TOKEN</code></strong> (API REST) o <strong><code>MOODLE_PASSWORD</code></strong> (sesión web) como variables de entorno o en un <code>EnvironmentFile</code> con permisos <code>0600</code>. Ambas variables tienen prioridad sobre <code>config_moodle.json</code>.</li><li>El guardado en <strong>Base64 (<code>b64:</code>)</strong> requiere opt-in explícito (confirmación interactiva en <code>--configurar</code> o <code>EVALUADOR_PERMITIR_SECRETO_B64=1</code>) y se protege con <code>chmod 0600</code>. <strong>Base64 es codificación reversible, NO cifrado.</strong></li></ul>
 <p>Puedes consultar <code>config_moodle.ejemplo.json</code> para ver todos los campos disponibles, incluidos los perfiles y Wake-on-LAN:</p>
 <ul><li><code>modelo</code>: modelo por defecto (<code>&quot;qwen2.5-coder:32b&quot;</code>, sobrescribible con <code>OLLAMA_MODEL</code>).</li><li><code>modelo_vision</code>: modelo multimodal opcional para entregas con capturas (<code>&quot;gemma4:12b&quot;</code>, sobrescribible con <code>OLLAMA_VISION_MODEL</code>).</li><li><code>num_ctx</code>: ventana de contexto en tokens (<code>8192</code>, sobrescribible con <code>OLLAMA_NUM_CTX</code>).</li><li><code>keep_alive</code>: tiempo que el modelo permanece cargado entre alumnos (<code>&quot;15m&quot;</code>, sobrescribible con <code>OLLAMA_KEEP_ALIVE</code>).</li><li><code>timeout</code>: tiempo máximo HTTP por petición en segundos (<code>600</code>, sobrescribible con <code>OLLAMA_TIMEOUT</code>).</li><li><code>modelo_profundo</code>: modelo opcional para el perfil nocturno <code>profundo</code> (déjalo <code>&quot;&quot;</code> para reutilizar <code>modelo</code> con <code>num_ctx=12288</code> y <code>pensamiento=true</code>).</li><li><code>perfil_defecto</code>: <code>&quot;rapido&quot;</code> (por defecto).</li><li><code>perfil_nocturno</code>: <code>&quot;profundo&quot;</code> (usado automáticamente cuando <code>moodle_auto.py</code> se lanza con <code>--log</code>).</li><li><code>wol_mac</code>, <code>wol_broadcast</code>, <code>wol_espera_segundos</code>: opcionales si ejecutas el evaluador desde otro equipo (como un Dell OptiPlex 7050).</li></ul>
 <h2 id="6-programar-la-evaluaci-n-autom-tica-nocturna">6. Programar la evaluación automática nocturna</h2>
@@ -63,8 +65,12 @@ python programar_tarea_windows.py --probar</code></pre>
 <p>Consulta la guía completa paso a paso en <a href="guia_optiplex.html">GUIA_SERVIDOR_OPTIPLEX_7050.md</a>.</p>
 <h2 id="7-verificar-la-instalaci-n">7. Verificar la instalación</h2>
 <p>Ejecuta la suite completa de pruebas unitarias:</p>
-<pre><code class="language-bash">python test_evaluador.py</code></pre>
-<p>El resultado esperado es <code>Ran 32 tests ... OK</code>.</p>
+<pre><code class="language-bash">python3 -m unittest discover -s . -p &quot;test_*.py&quot;</code></pre>
+<p>El resultado esperado es <code>Ran 35 tests ... OK</code>.</p>
+<p>Para auditar seguridad, secretos, historial Git y documentación (equivalente a <code>.github/workflows/ci.yml</code>):</p>
+<pre><code class="language-bash">python3 .agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial
+python3 .agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial</code></pre>
+<p>Para abrir el Panel Central HTML en Linux/macOS puedes ejecutar <code>./abrir_panel_dam.sh</code> (o <code>Abrir_Panel_DAM.bat</code> en Windows).</p>
 <p>La documentación completa y la referencia de API navegable están disponibles en <a href="index.html">docs/html/index.html</a> (puedes regenerarla tras cambios en código o guías con <code>python generar_docs_html.py</code>).</p>
     </article>
   </main>

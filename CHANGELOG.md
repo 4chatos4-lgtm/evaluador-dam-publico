@@ -2,6 +2,28 @@
 
 Todas las novedades relevantes de este proyecto se documentan siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.2.0] - 2026-12-20
+
+### Seguridad
+- **Gestión de secretos fail-closed (`seguridad_windows.py`, `moodle_auto.py`):** `proteger_secreto()` exige cifrado DPAPI en Windows u opt-in explícito (`permitir_b64=True` o `EVALUADOR_PERMITIR_SECRETO_B64=1`) para guardar en Base64 (`b64:`), lanzando `RuntimeError` si no se habilita; `desproteger_secreto(..., permitir_b64=False)` rechaza `b64:` y formatos heredados sin prefijo y emite `RuntimeWarning` al leerlos.
+- **Prioridad de variables de entorno de Moodle (`moodle_auto.py`):** `MOODLE_TOKEN` y `MOODLE_PASSWORD` tienen prioridad sobre `config_moodle.json` tanto en API REST como en sesión web; `--configurar` avisa cuando no hay DPAPI y solicita opt-in explícito (o permite dejar vacío el campo para usar variable de entorno) protegiendo el fichero con `chmod 0600`.
+- **Endurecimiento HTTP y de subprocesos en el Panel Central (`panel_web.py`):**
+  - Verificación CSRF con `hmac.compare_digest`.
+  - Cabeceras de seguridad en todas las respuestas (incluidos errores): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` y `Content-Security-Policy`.
+  - Validación de cabecera `Host` (anti-DNS-rebinding), `Origin` y rechazo de `Sec-Fetch-Site: cross-site` en `POST`.
+  - Validación de `Content-Length` (`400` inválido/negativo, `413` si supera `262144` bytes en `/api/rubrica` o `65536` bytes en `/api/ejecutar`) y exigencia de objeto JSON (`dict`).
+  - Límite de intentos (*rate limiting*) por IP en HTTP Basic Auth: `429 Too Many Requests` con `Retry-After` tras 5 fallos en 60 s.
+  - Validación estricta de `alumno` (sin `-` inicial, `/`, `\`, `..`, `\n`, `\r`, `\x00`) y de `mod_clave` (`^[a-z0-9_]+$` con `resolve()` dentro de `plantillas_dam`).
+  - Sustitución de `python -c` en `probar_ollama` por invocación directa de `smoke_test_ollama.py --solo-verificar`.
+- **Auditoría de historial Git y ciberseguridad (`.agents/skills/ciberseguridad-proyecto/`, `auditar_repo.py`):** añadida la skill `ciberseguridad-proyecto` (`SKILL.md`, `scripts/auditar_seguridad.py` con `--auditar-historial` y `--estricto-pii`, `references/checklist_hardening.md`) y el flag `--auditar-historial` en `auditar_repo.py` para inspeccionar `git log --all`.
+
+### Añadido
+- **Flag `--solo-verificar` en `smoke_test_ollama.py`:** ejecuta únicamente los pasos 1 y 2 (`/api/tags` y `verificar_modelo()`) sin lanzar inferencia en `/api/chat`.
+- **Licencia MIT (`LICENSE`, `pyproject.toml`):** añadido archivo `LICENSE` (MIT, 2026, `4chatos4-lgtm`) y campo `license = { file = "LICENSE" }` en `pyproject.toml`.
+- **Integración continua multiplataforma (`.github/workflows/ci.yml`):** matriz `ubuntu-latest` y `windows-latest` con Python `3.11` y `3.12` (`fetch-depth: 0`) ejecutando `unittest`, `auditar_repo.py --exigir-docs --comprobar-doc-codigo --auditar-historial`, `auditar_seguridad.py --repo . --auditar-historial` y `generar_docs_html.py`.
+- **Lanzador Linux/macOS (`abrir_panel_dam.sh`):** script ejecutable para iniciar `panel_web.py`.
+- **Pruebas de seguridad (`test_evaluador.py`):** ampliada la suite de 32 a **35 pruebas** cubriendo fail-closed de secretos, prioridad de `MOODLE_TOKEN`/`MOODLE_PASSWORD`, cabeceras/validaciones/`413`/`429` en `panel_web.py`, `smoke_test_ollama.py --solo-verificar` y ejecución de ambos auditores con `--auditar-historial`.
+
 ## [1.1.0] - 2026-12-19
 
 ### Cambiado

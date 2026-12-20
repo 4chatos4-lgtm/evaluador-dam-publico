@@ -44,16 +44,16 @@ flowchart LR
 | `analisis_entregas.py` | Validación sintáctica previa (Python/JSON/XML/HTML/SQL/Java) y detección privada de similitudes textuales y de capturas duplicadas entre entregas. |
 | `programaciones.py` | Indexa programaciones didácticas `.docx` en el archivo local `programaciones_dam.json` (generado por cada centro con `--reindexar`) y detecta automáticamente los RAs y CEs evaluados en cada tarea. |
 | `generador_sda.py` | Genera Situaciones de Aprendizaje de repaso y ampliación (`.docx` OOXML puro, `.md`, `_rubrica.json` e índice maestro) con metodología Bandura. |
-| `panel_web.py` / `menu_central.html` | Servidor HTTP local/remoto del Panel Central con CSRF, HTTP Basic Auth obligatoria fuera de loopback, consola en vivo, alertas de revisión y editor de `rubrica_tarea.json`. |
+| `panel_web.py` / `menu_central.html` | Servidor HTTP local/remoto del Panel Central con CSRF (`hmac.compare_digest`), cabeceras de seguridad (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`), validación `Host`/`Origin`/`Sec-Fetch-Site`, límites `413`, rate-limit `429` en Basic Auth, validación de `alumno`/`mod_clave`, consola en vivo (`smoke_test_ollama.py --solo-verificar`), alertas y editor de `rubrica_tarea.json`. |
 | `lanzador_gui.py` | Aplicación de escritorio Tkinter para revisar/editar notas y comentarios manualmente y regenerar PDFs/TXTs/ZIP. |
 | `wol_gpu.py` | Módulo Wake-on-LAN en Python estándar para despertar el PC con GPU y esperar a que Ollama responda. |
-| `seguridad_windows.py` | Cifrado local de credenciales con Windows DPAPI (`CryptProtectData`). |
+| `seguridad_windows.py` | Gestión de secretos *fail-closed*: cifrado nativo Windows DPAPI (`dpapi:...`) y fallback Base64 (`b64:`) solo con opt-in explícito (`EVALUADOR_PERMITIR_SECRETO_B64=1`), emitiendo `RuntimeWarning` al decodificar `b64:` o formatos heredados. |
 | `programar_tarea_windows.py` | Registro y consulta de la tarea diaria `EvaluadorDAM_Moodle` en Windows Task Scheduler. |
 | `sincronizar_drive.py` | Copia incremental a Google Drive mediante el CLI `gdrive` excluyendo credenciales y cachés. |
 | `preparar_practica.py` | Crea `config_practica.json` y lanzador `.bat` para prácticas locales fuera de Moodle. |
-| `smoke_test_ollama.py` | Script de diagnóstico sin modificar datos reales: verifica conectividad `/api/tags`, disponibilidad del modelo objetivo, latencia y `tok/s` en `/api/chat` con salida JSON válida. |
+| `smoke_test_ollama.py` | Script de diagnóstico sin modificar datos reales: verifica conectividad `/api/tags` y modelo (`--solo-verificar`), y opcionalmente latencia/`tok/s` en `/api/chat` con JSON Schema. |
 | `generar_docs_html.py` | Generador sin dependencias del sitio estático navegable `docs/html/` (guías Markdown, API Python vía `ast`, JSDoc y Javadoc con buscador offline). |
-| `test_evaluador.py` | Suite de 32 pruebas unitarias e integración con servidores mock locales (Moodle y Ollama). |
+| `test_evaluador.py` | Suite de 35 pruebas unitarias e integración con servidores mock locales (Moodle y Ollama), seguridad HTTP/secretos y auditores con historial Git. |
 
 ## 3. Contratos de archivos principales
 
@@ -66,8 +66,24 @@ flowchart LR
 - **`resumen_evaluaciones.json`** (en `informes_evaluacion/`): almacena cada evaluación completa, `estado_revision` (`""`, `"REVISAR"` o `"REVISION_MANUAL"`), `motivo_revision`, hashes de imágenes y, cuando hubo segunda pasada, el objeto privado `auditoria` (`nota_primera_pasada`, `nota_segunda_pasada`, `diferencia`).
 - **`resumen_calificaciones.csv`**: delimitado por `;` con BOM UTF-8 (compatible con Excel en español) y columna `Estado Revisión`.
 
-## 4. Seguridad y pruebas
+## 4. Seguridad, modelo de secretos y pruebas
 
 - **Aislamiento de entradas no confiables:** las entregas del alumnado se envuelven en delimitadores con *nonce* aleatorio para mitigar *prompt injection*; las celdas CSV neutralizan prefijos de fórmula (`=`, `+`, `-`, `@`); la lectura de ZIP/RAR bloquea rutas con `..`, enlaces simbólicos y bombas de descompresión.
-- **Acceso remoto al panel:** `crear_servidor()` lanza `ValueError` si se intenta enlazar fuera de `127.0.0.1`/`::1` sin `--auth-usuario` y `PANEL_DAM_PASSWORD`.
-- **Verificación continua:** `python3 test_evaluador.py` valida de extremo a extremo extracción PDF, presupuesto de contexto, reintentos OOM, auditor selectivo, generación de SdAs, Wake-on-LAN y endpoints del panel web.
+- **Modelo de secretos:**
+  - **Windows:** cifrado nativo **DPAPI** (`dpapi:...`) ligado a la cuenta del sistema.
+  - **Linux / Ubuntu Server:** variables de entorno `MOODLE_TOKEN` / `MOODLE_PASSWORD` (o `EnvironmentFile` `0600`) con prioridad sobre `config_moodle.json` en `moodle_auto.py`.
+  - **Fallback Base64 (`b64:`):** desactivado por defecto (*fail-closed*). Exige opt-in explícito (`EVALUADOR_PERMITIR_SECRETO_B64=1` o confirmación en `--configurar`) y `chmod 0600`. Base64 es codificación reversible, **no cifrado**.
+- **Endurecimiento del Panel Central (`panel_web.py`):**
+  - `crear_servidor()` lanza `ValueError` si se intenta enlazar fuera de `127.0.0.1`/`::1` sin `--auth-usuario` y `PANEL_DAM_PASSWORD`.
+  - Verificación CSRF en tiempo constante (`hmac.compare_digest`).
+  - Cabeceras HTTP en todas las respuestas (incluidos errores): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` y `Content-Security-Policy`.
+  - Validación de `Host` (anti-DNS-rebinding), `Origin` y rechazo de `Sec-Fetch-Site: cross-site` en `POST`.
+  - Validación de `Content-Length` (`400` inválido/negativo, `413` > `262144` bytes en `/api/rubrica` o > `65536` bytes en `/api/ejecutar`) y exigencia de cuerpo JSON objeto (`dict`).
+  - Rate-limiting por IP en HTTP Basic Auth: `429 Too Many Requests` con `Retry-After` tras 5 fallos en 60 s.
+  - Validación de `alumno` (rechaza `-` inicial, `/`, `\`, `..`, `\n`, `\r`, `\x00`) y de `mod_clave` (`^[a-z0-9_]+$` con `resolve()` acotado a `plantillas_dam`).
+  - Acción `probar_ollama` mediante invocación directa de `smoke_test_ollama.py --solo-verificar` (sin `python -c`).
+- **Auditorías, CI y licencia:**
+  - `.agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial` (análisis estático AST/regex, permisos `0600`, secretos e historial `git log --all`; opción `--estricto-pii`).
+  - `.agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial`.
+  - `.github/workflows/ci.yml`: matriz `ubuntu-latest`/`windows-latest` con Python `3.11` y `3.12` ejecutando `unittest` (35 tests), ambos auditores y `generar_docs_html.py`.
+  - Licencia **MIT** (`LICENSE` y `pyproject.toml`). Lanzador Linux/macOS: `abrir_panel_dam.sh`.

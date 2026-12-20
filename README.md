@@ -12,7 +12,7 @@ Sistema local en Python (sin dependencias obligatorias) para descargar, corregir
 - **Integración con Moodle:** sincronización por sesión web o API REST, descarga por `Módulo/Tarea`, generación de `retroalimentacion_moodle.zip`, relleno automático de `calificaciones_moodle_relleno.csv` y detección de reentregas.
 - **Retroalimentación natural y transparente:** PDFs y archivos `.txt` redactados en texto plano sin marcas artificiales ni menciones a IA o herramientas de corrección.
 - **Programaciones LOMLOE y SdAs:** vinculación automática con RAs y CEs oficiales (`cuaderno_LOMLOE_<MODULO>.csv`) y generador de Situaciones de Aprendizaje `.docx`/`.md`/`.json` bajo la metodología de aprendizaje social de Albert Bandura.
-- **Panel Central HTML y soporte remoto:** servidor local (`panel_web.py`) protegido con token CSRF, HTTP Basic Auth obligatoria fuera de `localhost`, Wake-on-LAN (`wol_gpu.py`) y copia incremental a Google Drive (`sincronizar_drive.py`).
+- **Panel Central HTML y soporte remoto:** servidor local (`panel_web.py`) endurecido con CSRF (`hmac.compare_digest`), cabeceras CSP/`X-Frame-Options: DENY`/`nosniff`/`Referrer-Policy`, validación `Host`/`Origin`/`Sec-Fetch-Site`, límites de payload (`413`), HTTP Basic Auth obligatoria fuera de `localhost` con rate-limit (`429`), Wake-on-LAN (`wol_gpu.py`) y copia incremental a Google Drive (`sincronizar_drive.py`).
 
 ## Requisitos
 
@@ -21,7 +21,16 @@ Sistema local en Python (sin dependencias obligatorias) para descargar, corregir
 - **Hardware orientativo (híbrido GPU/RAM):** GPU NVIDIA con 12 GB de VRAM (p. ej. RTX 3060) + **32 GB de RAM DDR3-1600**.
 - **Opcional:** `7-Zip` / `unrar` para descomprimir `.rar`/`.7z`, `gemma4:12b` vía `OLLAMA_VISION_MODEL` para entregas basadas en capturas y CLI `gdrive` para copia diaria a Google Drive.
 
-> **Nota sobre rendimiento híbrido VRAM/RAM (`qwen2.5-coder:32b`):** el modelo en `Q4_K_M` ocupa ~20 GB, por lo que reparte capas entre los 12 GB de VRAM de la RTX 3060 y la RAM DDR3-1600. La generación se sitúa aproximadamente en **2–4 tok/s** y la carga inicial tarda varios segundos. Por eso se fija `num_ctx=8192` (evita saturar la RAM con la KV-cache), `keep_alive=15m` (mantiene el modelo residente entre alumnos) y `timeout=600` s. Puedes verificar el reparto GPU/RAM en vivo con `ollama ps` o volver en cualquier momento a un modelo 14B/MoE ajustando `OLLAMA_MODEL`.
+### Modelos recomendados según hardware (VRAM / RAM)
+
+| Hardware disponible | Modelo recomendado | Notas | Comando de arranque |
+|---|---|---|---|
+| **8 GB VRAM** | `qwen2.5-coder:7b` | Cabe íntegro en VRAM; opción ligera para equipos modestos | `OLLAMA_MODEL=qwen2.5-coder:7b python3 panel_web.py` |
+| **12 GB VRAM** | `qwen2.5-coder:14b` *(o `gemma4:12b` con visión)* | Buen equilibrio en VRAM; `gemma4:12b` si se requieren capturas | `OLLAMA_MODEL=qwen2.5-coder:14b python3 panel_web.py` |
+| **12 GB VRAM + 32 GB RAM (híbrido)** | `qwen2.5-coder:32b` *(por defecto)* | `Q4_K_M` (~20 GB repartidos GPU/RAM); `num_ctx=8192`, `keep_alive=15m`, `timeout=600` | `OLLAMA_MODEL=qwen2.5-coder:32b python3 panel_web.py` |
+| **24+ GB VRAM** | `qwen2.5-coder:32b` | Cabe completo en VRAM; admite contexto ampliado sin reparto a RAM | `OLLAMA_MODEL=qwen2.5-coder:32b OLLAMA_NUM_CTX=12288 python3 panel_web.py` |
+
+> **Nota sobre rendimiento híbrido VRAM/RAM (`qwen2.5-coder:32b`):** el modelo en `Q4_K_M` ocupa ~20 GB, por lo que reparte capas entre los 12 GB de VRAM de la RTX 3060 y la RAM DDR3-1600. La generación se sitúa aproximadamente en **2–4 tok/s** y la carga inicial tarda varios segundos. Por eso se fija `num_ctx=8192` (evita saturar la RAM con la KV-cache), `keep_alive=15m` (mantiene el modelo residente entre alumnos) y `timeout=600` s. Puedes verificar el reparto GPU/RAM en vivo con `ollama ps` o cambiar en cualquier momento de modelo ajustando `OLLAMA_MODEL`.
 
 ## Variables de entorno soportadas
 
@@ -34,6 +43,9 @@ Sistema local en Python (sin dependencias obligatorias) para descargar, corregir
 | `OLLAMA_TIMEOUT` | `600` | Timeout HTTP de petición en segundos (mínimo `30`) |
 | `OLLAMA_TEMPERATURE` | `0.15` | Temperatura determinista para evaluación con rúbrica (`0.0`–`2.0`) |
 | `OLLAMA_VISION_MODEL` | `""` (vacío) | Modelo multimodal opcional (ej. `gemma4:12b`) si una entrega trae capturas |
+| `MOODLE_TOKEN` | `""` (vacío) | Token API REST de Moodle (prioridad sobre `config_moodle.json`) |
+| `MOODLE_PASSWORD` | `""` (vacío) | Contraseña de sesión web Moodle (prioridad sobre `config_moodle.json`) |
+| `EVALUADOR_PERMITIR_SECRETO_B64` | `""` (desactivado) | Opt-in explícito (`1`) para permitir guardar secretos `b64:` sin DPAPI (NO es cifrado) |
 | `EVALUADOR_DAM_CENTRO` | `"Centro Educativo (FP · DAM)"` | Nombre del centro mostrado en el Panel Central y en las SdA generadas |
 | `EVALUADOR_DAM_DATA_DIR` | `""` (vacío) | Carpeta raíz opcional de datos (`evaluaciones_moodle`, `SdAs_Repaso_Ampliacion`, etc.) |
 | `EVALUADOR_DRIVE_ROOT_ID` | `""` (vacío) | ID de carpeta raíz en Google Drive (alternativa a `drive_root_folder_id` en `config_moodle.json`) |
@@ -57,20 +69,20 @@ ollama ps
 # 3. (Opcional recomendado) Activar el motor PyMuPDF para PDFs con capturas
 python -m pip install pymupdf
 
-# 4. Verificar la instalación con la suite de pruebas (32 tests)
+# 4. Verificar la instalación con la suite de pruebas (35 tests)
 python3 test_evaluador.py
 
-# 5. Configurar la conexión a Moodle (crea config_moodle.json cifrado en Windows o 0600 en Linux)
+# 5. Configurar la conexión a Moodle (DPAPI en Windows; variables MOODLE_* o opt-in b64 en Linux)
 python3 moodle_auto.py --configurar
 
 # 6. (Opcional) Indexar tus programaciones didácticas .docx en programaciones_dam.json local
 python3 programaciones.py --reindexar --carpeta /ruta/a/tus/programaciones_docx
 
 # 7. Abrir el Panel Central HTML en http://127.0.0.1:8765
-python3 panel_web.py
+./abrir_panel_dam.sh   # Linux/macOS (o: python3 panel_web.py)
 ```
 
-En Windows dispones también de lanzadores directos (`.bat`), entre ellos `Abrir_Panel_DAM.bat`, `Configurar_Moodle.bat`, `Sincronizar_y_Evaluar_Moodle.bat`, `Evaluador_DAM.bat` y `Programar_Evaluacion_Automatica.bat`.
+En Windows dispones también de lanzadores directos (`.bat`), entre ellos `Abrir_Panel_DAM.bat`, `Configurar_Moodle.bat`, `Sincronizar_y_Evaluar_Moodle.bat`, `Evaluador_DAM.bat` y `Programar_Evaluacion_Automatica.bat`. En Linux/macOS puedes usar `./abrir_panel_dam.sh`.
 
 ## Documentación
 
@@ -84,11 +96,18 @@ En Windows dispones también de lanzadores directos (`.bat`), entre ellos `Abrir
 | [Historial de cambios](CHANGELOG.md) | Versiones y mejoras incorporadas |
 | [Guía de contribución](CONTRIBUTING.md) | Tests, convenciones de código, JSDoc/docstrings y reglas de privacidad |
 
-## Seguridad y privacidad
+## Seguridad, privacidad e integración continua
 
-- Las credenciales (`config_moodle.json`), el estado local (`estado_moodle.json`, `.estado_drive_sync.json`), los logs (`*.log`) y todas las entregas, informes PDF/TXT y cuadernos de notas del alumnado están excluidos mediante `.gitignore`.
-- Antes de cada commit/push se ejecuta el auditor incluido en `.agents/skills/publicar-github-docs/scripts/auditar_repo.py` para garantizar que no se filtren secretos ni datos personales.
+- **Modelo de secretos:**
+  - **Windows:** cifrado nativo **DPAPI** (`dpapi:...`) vinculado al usuario del equipo.
+  - **Linux / Ubuntu Server:** usa variables de entorno `MOODLE_TOKEN` / `MOODLE_PASSWORD` (o un `EnvironmentFile` con permisos `0600`), que tienen prioridad sobre `config_moodle.json`.
+  - **Fallback Base64 (`b64:`):** desactivado por defecto (*fail-closed*). Requiere opt-in explícito (`EVALUADOR_PERMITIR_SECRETO_B64=1` o confirmación en `--configurar`). **Base64 es codificación reversible, NO cifrado**; protege `config_moodle.json` con `chmod 0600`.
+- **Exclusiones Git:** las credenciales (`config_moodle.json`), el estado local (`estado_moodle.json`, `.estado_drive_sync.json`), los logs (`*.log`) y todas las entregas, informes PDF/TXT y cuadernos de notas del alumnado están excluidos mediante `.gitignore`.
+- **Auditorías automatizadas:**
+  - `.agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial` (enlaces, docstrings/JSDoc/Javadoc, ficheros prohibidos, secretos e historial `git log --all`).
+  - `.agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial` (análisis estático AST/regex Python, permisos `0600`, secretos e historial Git; admite `--estricto-pii`).
+- **CI multiplataforma:** el flujo `.github/workflows/ci.yml` ejecuta `unittest` (35 tests), ambos auditores con `--auditar-historial` y `generar_docs_html.py` en `ubuntu-latest` y `windows-latest` (Python `3.11` y `3.12`).
 
 ## Uso y licencia
 
-Versión pública portable pensada para que cualquier docente de DAM pueda usarla en local con sus propias programaciones, credenciales y modelos de Ollama.
+Versión pública portable pensada para que cualquier docente de DAM pueda usarla en local con sus propias programaciones, credenciales y modelos de Ollama. Distribuida bajo licencia **MIT** (Copyright © 2026 `4chatos4-lgtm`). Consulta el archivo `LICENSE` en la raíz del repositorio.
