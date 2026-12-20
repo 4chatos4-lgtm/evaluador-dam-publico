@@ -38,17 +38,17 @@ Uso:
   python panel_web.py --no-browser # Arranca sin abrir navegador automáticamente
   python panel_web.py --puerto 8770</pre>
 <h2>Clases</h2>
-<div class="symbol-card" id="class-Job"><div class="symbol-sig">class Job</div><p class="symbol-doc">Representa un proceso lanzado desde el Panel Central con su salida acumulada en vivo.</p><div class="meta-line">panel_web.py:285</div>
+<div class="symbol-card" id="class-Job"><div class="symbol-sig">class Job</div><p class="symbol-doc">Representa un proceso lanzado desde el Panel Central con su salida acumulada en vivo.</p><div class="meta-line">panel_web.py:287</div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="Job-agregar"><div class="symbol-sig">def agregar(self, texto: str) -&gt; None</div><p class="symbol-doc">Sin descripción.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="Job-snapshot"><div class="symbol-sig">def snapshot(self) -&gt; dict[str, Any]</div><p class="symbol-doc">Sin descripción.</p></div>
 </div>
-<div class="symbol-card" id="class-GestorTrabajos"><div class="symbol-sig">class GestorTrabajos</div><p class="symbol-doc">Administra el ciclo de vida (inicio, consulta y detención) de subprocesos del Panel HTML.</p><div class="meta-line">panel_web.py:317</div>
+<div class="symbol-card" id="class-GestorTrabajos"><div class="symbol-sig">class GestorTrabajos</div><p class="symbol-doc">Administra el ciclo de vida (inicio, consulta y detención) de subprocesos del Panel HTML.</p><div class="meta-line">panel_web.py:319</div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="GestorTrabajos-iniciar"><div class="symbol-sig">def iniciar(self, cmd: list[str], cwd: Path | None=None, etiqueta: str=&#x27;&#x27;) -&gt; Job</div><p class="symbol-doc">Sin descripción.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="GestorTrabajos-obtener"><div class="symbol-sig">def obtener(self, job_id: str) -&gt; Job | None</div><p class="symbol-doc">Sin descripción.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="GestorTrabajos-detener"><div class="symbol-sig">def detener(self, job_id: str) -&gt; bool</div><p class="symbol-doc">Sin descripción.</p></div>
 </div>
 <h2>Funciones públicas</h2>
-<div class="symbol-card" id="fn-crear_servidor"><div class="symbol-sig">def crear_servidor(host: str=&#x27;127.0.0.1&#x27;, puerto: int=8765, base_dir: Path=BASE_DIR, auth_usuario: str=&#x27;&#x27;, auth_password: str=&#x27;&#x27;) -&gt; tuple[ThreadingHTTPServer, str]</div><p class="symbol-doc">Crea y configura el servidor HTTP del Panel Central con CSRF y Basic Auth opcional.
+<div class="symbol-card" id="fn-crear_servidor"><div class="symbol-sig">def crear_servidor(host: str=&#x27;127.0.0.1&#x27;, puerto: int=8765, base_dir: Path=BASE_DIR, auth_usuario: str=&#x27;&#x27;, auth_password: str=&#x27;&#x27;, permitir_http_lan: bool=False) -&gt; tuple[ThreadingHTTPServer, str]</div><p class="symbol-doc">Crea y configura el servidor HTTP del Panel Central con CSRF y Basic Auth opcional.
 
 Args:
     host: Dirección IP de escucha (loopback o IP privada de VPN como Tailscale).
@@ -56,13 +56,16 @@ Args:
     base_dir: Directorio raíz del proyecto evaluador.
     auth_usuario: Usuario HTTP Basic Auth (obligatorio fuera de loopback).
     auth_password: Contraseña HTTP Basic Auth (obligatoria fuera de loopback).
+    permitir_http_lan: Permite escuchar HTTP en claro fuera de loopback y
+        Tailscale (``100.64.0.0/10``) emitiendo un aviso de seguridad.
 
 Returns:
     Tupla ``(servidor, token_csrf)``.
 
 Raises:
-    ValueError: Si se intenta escuchar fuera de localhost sin credenciales Basic Auth.</p><div class="meta-line">panel_web.py:772</div></div>
-<div class="symbol-card" id="fn-main"><div class="symbol-sig">def main() -&gt; int</div><p class="symbol-doc">Sin descripción.</p><div class="meta-line">panel_web.py:1099</div></div>
+    ValueError: Si se intenta escuchar fuera de localhost sin credenciales
+        Basic Auth, o fuera de loopback/Tailscale sin ``permitir_http_lan``.</p><div class="meta-line">panel_web.py:790</div></div>
+<div class="symbol-card" id="fn-main"><div class="symbol-sig">def main() -&gt; int</div><p class="symbol-doc">Sin descripción.</p><div class="meta-line">panel_web.py:1134</div></div>
     </article>
   </main>
 </div>

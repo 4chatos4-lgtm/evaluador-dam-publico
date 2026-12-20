@@ -18,6 +18,7 @@ import argparse
 import base64
 import csv
 import hmac
+import ipaddress
 import json
 import os
 import re
@@ -29,6 +30,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+import warnings
 import webbrowser
 from dataclasses import dataclass, field
 from http import HTTPStatus
@@ -453,7 +455,7 @@ def _construir_accion(
         ]
         if perfil:
             cmd.extend(["--perfil", perfil])
-        return cmd, eval_dir if eval_dir.is_dir() else base_dir, "evaluador.py (Mortadelo y Filemón)", None
+        return cmd, base_dir, "evaluador.py (Mortadelo y Filemón)", None
 
     if accion == "reevaluar_alumno":
         cand = _validar_ruta_dentro(str(params.get("ruta_tarea", "")), [rutas["moodle"], rutas["mortadelo"]])
@@ -769,12 +771,29 @@ def _leer_documento(tipo: str, modulo: str, base_dir: Path) -> dict[str, Any]:
     raise ValueError("Tipo de documento no soportado.")
 
 
+def _es_ip_tailscale(host: str) -> bool:
+    """Indica si ``host`` es una dirección IPv4 del rango Tailscale (``100.64.0.0/10``).
+
+    Args:
+        host: Dirección IP o nombre de host a comprobar.
+
+    Returns:
+        ``True`` si pertenece a ``100.64.0.0/10``, ``False`` en caso contrario.
+    """
+    try:
+        ip = ipaddress.ip_address(host.strip().strip("[]"))
+    except ValueError:
+        return False
+    return isinstance(ip, ipaddress.IPv4Address) and ip in ipaddress.ip_network("100.64.0.0/10")
+
+
 def crear_servidor(
     host: str = "127.0.0.1",
     puerto: int = 8765,
     base_dir: Path = BASE_DIR,
     auth_usuario: str = "",
     auth_password: str = "",
+    permitir_http_lan: bool = False,
 ) -> tuple[ThreadingHTTPServer, str]:
     """Crea y configura el servidor HTTP del Panel Central con CSRF y Basic Auth opcional.
 
@@ -784,12 +803,15 @@ def crear_servidor(
         base_dir: Directorio raíz del proyecto evaluador.
         auth_usuario: Usuario HTTP Basic Auth (obligatorio fuera de loopback).
         auth_password: Contraseña HTTP Basic Auth (obligatoria fuera de loopback).
+        permitir_http_lan: Permite escuchar HTTP en claro fuera de loopback y
+            Tailscale (``100.64.0.0/10``) emitiendo un aviso de seguridad.
 
     Returns:
         Tupla ``(servidor, token_csrf)``.
 
     Raises:
-        ValueError: Si se intenta escuchar fuera de localhost sin credenciales Basic Auth.
+        ValueError: Si se intenta escuchar fuera de localhost sin credenciales
+            Basic Auth, o fuera de loopback/Tailscale sin ``permitir_http_lan``.
     """
     es_loopback = host in ("127.0.0.1", "localhost", "::1")
     usa_auth = bool(auth_usuario or auth_password)
@@ -798,6 +820,19 @@ def crear_servidor(
             "Por seguridad, para escuchar fuera de localhost (p. ej. IP privada de Tailscale) "
             "debes indicar --auth-usuario y la variable de entorno PANEL_DAM_PASSWORD."
         )
+    if not es_loopback and not _es_ip_tailscale(host):
+        if not permitir_http_lan:
+            raise ValueError(
+                "Por seguridad, HTTP Basic Auth viajaría en claro fuera de loopback o "
+                "Tailscale (100.64.0.0/10). Usa una IP de Tailscale o añade "
+                "--permitir-http-lan explícitamente bajo tu responsabilidad."
+            )
+        aviso_http = (
+            f"Escuchando HTTP sin cifrado en {host} (fuera de loopback/Tailscale 100.64.0.0/10). "
+            "Las credenciales HTTP Basic Auth viajan en claro."
+        )
+        warnings.warn(aviso_http, RuntimeWarning, stacklevel=2)
+        print(f"[AVISO de seguridad] {aviso_http}", file=sys.stderr)
 
     token = secrets.token_hex(16)
     gestor = GestorTrabajos(base_dir=base_dir)
@@ -1101,6 +1136,11 @@ def main() -> int:
     parser.add_argument("--host", type=str, default="127.0.0.1", help="IP donde escuchar (127.0.0.1 o IP privada Tailscale).")
     parser.add_argument("--puerto", type=int, default=8765, help="Puerto local (por defecto: 8765).")
     parser.add_argument("--auth-usuario", type=str, default=os.environ.get("PANEL_DAM_USER", ""), help="Usuario para acceso remoto (HTTP Basic Auth).")
+    parser.add_argument(
+        "--permitir-http-lan",
+        action="store_true",
+        help="Permite escuchar HTTP en claro fuera de loopback y Tailscale (100.64.0.0/10).",
+    )
     parser.add_argument("--no-browser", action="store_true", help="No abrir el navegador automáticamente.")
     args = parser.parse_args()
 
@@ -1115,6 +1155,7 @@ def main() -> int:
                 BASE_DIR,
                 auth_usuario=args.auth_usuario,
                 auth_password=auth_pwd,
+                permitir_http_lan=args.permitir_http_lan,
             )
             break
         except ValueError as exc:

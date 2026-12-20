@@ -43,6 +43,8 @@ cd evaluador-dam
    ollama ps
    ```
 
+> **Seguridad de red:** mantén Ollama escuchando en **`127.0.0.1`** o restringido por firewall exclusivamente a la IP fija del OptiPlex / interfaz Tailscale (nunca abierto en `0.0.0.0` a la red del centro).
+
 > **Nota sobre WSL2 + Windows:** si usas Ollama instalado en Windows y ejecutas scripts desde WSL, desactiva cualquier servicio Ollama duplicado dentro de WSL (`sudo snap stop --disable ollama`) y apunta `--ollama-url` a la puerta de enlace del host Windows (p. ej. `http://192.168.128.1:11434`).
 
 ## 4. Activar `PyMuPDF` (opcional pero muy recomendado)
@@ -109,15 +111,15 @@ Ejecuta la suite completa de pruebas unitarias:
 python3 -m unittest discover -s . -p "test_*.py"
 ```
 
-El resultado esperado es `Ran 35 tests ... OK`.
+El resultado esperado es `Ran 39 tests ... OK`.
 
-Para auditar seguridad, secretos, historial Git y documentación (equivalente a `.github/workflows/ci.yml`):
+Para auditar seguridad, secretos, historial Git y documentación (equivalente a `.github/workflows/ci.yml`, que además ejecuta `gitleaks/gitleaks-action@v2` en Linux):
 
 ```bash
 python3 .agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial
 python3 .agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial
 ```
 
-Para abrir el Panel Central HTML en Linux/macOS puedes ejecutar `./abrir_panel_dam.sh` (o `Abrir_Panel_DAM.bat` en Windows).
+Para abrir el Panel Central HTML en Linux/macOS puedes ejecutar `./abrir_panel_dam.sh` (o `Abrir_Panel_DAM.bat` en Windows). Fuera de loopback (`127.0.0.1`/`::1`) y Tailscale (`100.64.0.0/10`), `panel_web.py` exige además `--permitir-http-lan` explícito (HTTP en claro) junto con HTTP Basic Auth. Si publicas el repositorio en GitHub, activa **Secret Scanning + Push Protection** en la configuración de seguridad del repositorio.
 
 La documentación completa y la referencia de API navegable están disponibles en [docs/html/index.html](html/index.html) (puedes regenerarla tras cambios en código o guías con `python generar_docs_html.py`).

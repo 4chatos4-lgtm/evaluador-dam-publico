@@ -3065,6 +3065,190 @@ class EvaluadorTests(unittest.TestCase):
         )
         self.assertEqual(res_repo.returncode, 0, msg=f"STDOUT:\n{res_repo.stdout}\nSTDERR:\n{res_repo.stderr}")
 
+    def test_v121_panel_lan_tailscale_y_cwd(self) -> None:
+        import warnings
+        from unittest.mock import MagicMock, patch
+        from panel_web import _construir_accion, _es_ip_tailscale, crear_servidor
+
+        self.assertTrue(_es_ip_tailscale("100.64.0.10"))
+        self.assertTrue(_es_ip_tailscale("100.127.255.254"))
+        self.assertFalse(_es_ip_tailscale("192.168.1.50"))
+        self.assertFalse(_es_ip_tailscale("10.0.0.5"))
+        self.assertFalse(_es_ip_tailscale("no-es-ip"))
+
+        # 1) LAN sin permitir_http_lan -> ValueError
+        with self.assertRaises(ValueError):
+            crear_servidor("192.168.1.50", 0, BASE_DIR, auth_usuario="doc", auth_password="pwd")
+
+        # 2) Tailscale con Basic Auth -> aceptado sin RuntimeWarning (mockeando bind)
+        fake_srv = MagicMock()
+        with patch("panel_web.ThreadingHTTPServer", return_value=fake_srv):
+            with warnings.catch_warnings(record=True) as ws_ts:
+                warnings.simplefilter("always")
+                srv_ts, _ = crear_servidor("100.64.0.10", 0, BASE_DIR, auth_usuario="doc", auth_password="pwd")
+            self.assertIs(srv_ts, fake_srv)
+            self.assertFalse(any(issubclass(w.category, RuntimeWarning) for w in ws_ts))
+
+        # 3) LAN con permitir_http_lan=True -> aceptado con RuntimeWarning
+        with patch("panel_web.ThreadingHTTPServer", return_value=fake_srv):
+            with warnings.catch_warnings(record=True) as ws_lan:
+                warnings.simplefilter("always")
+                srv_lan, _ = crear_servidor(
+                    "192.168.1.50",
+                    0,
+                    BASE_DIR,
+                    auth_usuario="doc",
+                    auth_password="pwd",
+                    permitir_http_lan=True,
+                )
+            self.assertIs(srv_lan, fake_srv)
+            self.assertTrue(any(issubclass(w.category, RuntimeWarning) for w in ws_lan))
+
+        # 4) evaluar_mortadelo fija cwd = base_dir incluso si existe evaluador/
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            code_dir = root / "evaluador-dam"
+            code_dir.mkdir()
+            mdir = root / "primero" / "si" / "EJERCICIOS_LINUX" / "Mortadelo_y_filemon"
+            (mdir / "evaluador").mkdir(parents=True)
+            _, cwd_m, _, _ = _construir_accion("evaluar_mortadelo", {}, code_dir)
+            self.assertEqual(cwd_m, code_dir)
+
+    def test_v121_validar_listado_archivo_externo(self) -> None:
+        from unittest.mock import patch
+        import lector_entregas
+
+        def _fake_run(stdout: str, rc: int = 0) -> subprocess.CompletedProcess[str]:
+            return subprocess.CompletedProcess(args=[], returncode=rc, stdout=stdout, stderr="")
+
+        ruta = Path("/tmp/entrega.7z")
+
+        # 1) 7z zip-slip (..) -> rechazado
+        salida_7z_slip = (
+            "Path = /tmp/entrega.7z\n"
+            "----------\n"
+            "Path = ../evil.txt\n"
+            "Size = 10\n"
+        )
+        with patch("lector_entregas.subprocess.run", return_value=_fake_run(salida_7z_slip)):
+            err = lector_entregas._validar_listado_archivo_externo("7z", ["7z", "x", "-y"], ruta)
+        self.assertIsNotNone(err)
+        self.assertIn("..", err or "")
+
+        # 2) 7z ruta absoluta -> rechazado
+        salida_7z_abs = (
+            "Path = /tmp/entrega.7z\n"
+            "----------\n"
+            "Path = /etc/passwd\n"
+            "Size = 100\n"
+        )
+        with patch("lector_entregas.subprocess.run", return_value=_fake_run(salida_7z_abs)):
+            err = lector_entregas._validar_listado_archivo_externo("7z", ["7z", "x", "-y"], ruta)
+        self.assertIsNotNone(err)
+
+        # 3) 7z zip-bomb (> MAX_BYTES_TOTAL_ZIP) -> rechazado
+        tam_bomba = lector_entregas.MAX_BYTES_TOTAL_ZIP + 1024
+        salida_7z_bomb = (
+            "Path = /tmp/entrega.7z\n"
+            "----------\n"
+            f"Path = grande.bin\nSize = {tam_bomba}\n"
+        )
+        with patch("lector_entregas.subprocess.run", return_value=_fake_run(salida_7z_bomb)):
+            err = lector_entregas._validar_listado_archivo_externo("7z", ["7z", "x", "-y"], ruta)
+        self.assertIsNotNone(err)
+
+        # 4) 7z limpio -> None (nota: la cabecera con Path absoluto no debe dar falso positivo)
+        salida_7z_ok = (
+            "Path = /tmp/entrega.7z\n"
+            "----------\n"
+            "Path = alumno/Main.java\n"
+            "Size = 250\n"
+        )
+        with patch("lector_entregas.subprocess.run", return_value=_fake_run(salida_7z_ok)):
+            err = lector_entregas._validar_listado_archivo_externo("7z", ["7z", "x", "-y"], ruta)
+        self.assertIsNone(err)
+
+        # 5) tar con ../ y con /etc/passwd -> rechazado
+        with patch("lector_entregas.subprocess.run", return_value=_fake_run("ok.txt\n../evil.sh\n")):
+            self.assertIsNotNone(lector_entregas._validar_listado_archivo_externo("tar", ["tar", "-xf"], ruta))
+        with patch("lector_entregas.subprocess.run", return_value=_fake_run("/etc/passwd\n")):
+            self.assertIsNotNone(lector_entregas._validar_listado_archivo_externo("tar", ["tar", "-xf"], ruta))
+        with patch("lector_entregas.subprocess.run", return_value=_fake_run("src/App.java\n")):
+            self.assertIsNone(lector_entregas._validar_listado_archivo_externo("tar", ["tar", "-xf"], ruta))
+
+    def test_v121_informe_grupo_escapa_xss(self) -> None:
+        from informes_profesor import generar_informe_grupo
+
+        xss = "<script>alert(1)</script>"
+        registros = [
+            {
+                "nombre_alumno": f"Alumno {xss}",
+                "calificacion_final": 4.0,
+                "calificacion_maxima": 10.0,
+                "calificacion_cualitativa": "Insuficiente",
+                "evaluacion": {
+                    "resumen_general": f"Resumen {xss}",
+                    "criterios": [{"nombre": "C1", "puntuacion": 4.0, "puntuacion_maxima": 10.0}],
+                    "aspectos_a_mejorar": [f"Fallo repetido suficientemente largo {xss}"],
+                },
+            }
+        ]
+        sim = {
+            "alertas": [
+                {
+                    "nivel": "alto' onclick='alert(1)",
+                    "alumno_a": f"A {xss}",
+                    "alumno_b": f"B {xss}",
+                    "motivos": [f"Motivo {xss}"],
+                }
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta_html, _ = generar_informe_grupo(
+                carpeta_salida=Path(tmp),
+                modulo="Sistemas",
+                titulo_ejercicio=f"Titulo {xss}",
+                registros=registros,
+                resultado_similitudes=sim,
+            )
+            html_out = ruta_html.read_text(encoding="utf-8")
+            self.assertNotIn("<script>alert(1)</script>", html_out)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html_out)
+            self.assertIn("class='alerta-medio'", html_out)
+            self.assertNotIn("onclick='alert(1)'", html_out)
+
+    def test_v121_auditores_bloquean_config_secreto_json(self) -> None:
+        script_seg = BASE_DIR / ".agents" / "skills" / "ciberseguridad-proyecto" / "scripts" / "auditar_seguridad.py"
+        script_repo = BASE_DIR / ".agents" / "skills" / "publicar-github-docs" / "scripts" / "auditar_repo.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / ".gitignore").write_text(
+                "config_moodle.json\nestado_moodle.json\n.env\n*.key\n*.pem\n*.log\n__pycache__/\n",
+                encoding="utf-8",
+            )
+            (repo / "LICENSE").write_text("MIT", encoding="utf-8")
+            (repo / "config_secreto.json").write_text(
+                json.dumps({"token": "valor_no_real_de_test", "password": "clave_no_real_test"}),
+                encoding="utf-8",
+            )
+            res_seg = subprocess.run(
+                [sys.executable, str(script_seg), "--repo", str(repo)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_seg.returncode, 1, msg=res_seg.stdout)
+            self.assertIn("config_secreto.json", res_seg.stdout)
+
+            res_repo = subprocess.run(
+                [sys.executable, str(script_repo), "--repo", str(repo)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_repo.returncode, 1, msg=res_repo.stdout)
+            self.assertIn("config_secreto.json", res_repo.stdout)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

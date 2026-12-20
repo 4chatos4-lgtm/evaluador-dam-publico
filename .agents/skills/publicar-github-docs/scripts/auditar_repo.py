@@ -16,9 +16,11 @@ from __future__ import annotations
 
 import argparse
 import ast
+import json
 import re
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
 
 NOMBRES_PROHIBIDOS = {
@@ -129,6 +131,76 @@ def _es_archivo_prohibido(rel: Path) -> str | None:
         if parte in DIRECTORIOS_PROHIBIDOS:
             return f"Archivo dentro de directorio excluido ({parte}): {rel.as_posix()}"
     return None
+
+
+CLAVES_CONFIG_SENSIBLES = frozenset({
+    "token",
+    "token_protegido",
+    "password",
+    "password_cifrada",
+    "password_protegida",
+    "password_b64",
+    "usuario",
+    "wol_mac",
+    "drive_root_folder_id",
+})
+
+HOSTS_MOODLE_EJEMPLO = frozenset({
+    "moodle.ejemplo.es",
+    "moodle.ejemplo.com",
+    "moodle.example.com",
+    "ejemplo.es",
+    "ejemplo.com",
+    "example.com",
+    "localhost",
+    "127.0.0.1",
+})
+
+
+def _auditar_config_json(ruta: Path, rel: Path) -> list[str]:
+    """Comprueba archivos ``config_*.json`` reales en busca de credenciales o datos de despliegue.
+
+    Excluye plantillas ``*.ejemplo.json`` y ``config_ejemplo.json``.
+
+    Args:
+        ruta: Ruta absoluta del archivo JSON.
+        rel: Ruta relativa respecto a la raíz del repositorio.
+
+    Returns:
+        Lista de errores bloqueantes detectados.
+    """
+    nombre = rel.name.lower()
+    if not (nombre.startswith("config_") and nombre.endswith(".json")):
+        return []
+    if nombre.endswith(".ejemplo.json") or nombre == "config_ejemplo.json":
+        return []
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8", errors="replace"))
+    except Exception:
+        return []
+    if not isinstance(datos, dict):
+        return []
+
+    errores: list[str] = []
+    for clave in sorted(CLAVES_CONFIG_SENSIBLES):
+        if clave in datos:
+            val = datos[clave]
+            if isinstance(val, str) and val.strip():
+                errores.append(
+                    f"Configuración sensible '{clave}' con valor real en {rel.as_posix()}"
+                )
+            elif val not in (None, "", False, [], {}):
+                errores.append(
+                    f"Configuración sensible '{clave}' presente en {rel.as_posix()}"
+                )
+    moodle_url = str(datos.get("moodle_url", "") or "").strip()
+    if moodle_url:
+        host = (urllib.parse.urlparse(moodle_url).hostname or "").lower()
+        if host and host not in HOSTS_MOODLE_EJEMPLO and not host.endswith((".ejemplo.es", ".ejemplo.com", ".example.com")):
+            errores.append(
+                f"URL de despliegue real 'moodle_url' ({host}) en {rel.as_posix()}"
+            )
+    return errores
 
 
 def _buscar_secretos(ruta: Path, rel: Path) -> list[str]:
@@ -392,6 +464,8 @@ def auditar_repositorio(
             errores.append(prob)
             continue
         errores.extend(_buscar_secretos(ruta, rel))
+        if ruta.suffix.lower() == ".json":
+            errores.extend(_auditar_config_json(ruta, rel))
 
     errores.extend(_verificar_enlaces_markdown(repo, archivos))
 

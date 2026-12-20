@@ -20,8 +20,8 @@ Arquitectura:
    ipconfig
    ```
    Reserva en el router una IP fija para `PC-GPU` (ejemplo: `192.168.1.50`) y otra para el OptiPlex 7050 (ejemplo: `192.168.1.60`).
-4. **Confirmar Ollama accesible solo desde el OptiPlex 7050**:
-   - Ya tienes `OLLAMA_HOST=http://0.0.0.0:11434` en Windows.
+4. **Confirmar Ollama accesible solo desde el OptiPlex 7050 (nunca abierto en `0.0.0.0` a la red del centro)**:
+   - Recomendación general: mantén Ollama en `127.0.0.1` en uso local. En este modo híbrido, si expones el puerto `11434` en `0.0.0.0`, restringe siempre su acceso mediante firewall exclusivamente a la IP fija del OptiPlex 7050 (o a la interfaz privada de **Tailscale**).
    - En PowerShell como Administrador, abre el puerto `11434` **únicamente** para la IP fija del OptiPlex 7050:
      ```powershell
      New-NetFirewallRule -DisplayName "Ollama solo desde OptiPlex 7050" -Direction Inbound -Protocol TCP -LocalPort 11434 -RemoteAddress 192.168.1.60 -Action Allow
@@ -72,7 +72,7 @@ Arquitectura:
    EOF
    sudo chmod 600 /etc/evaluador-dam-panel.env
    ```
-   Crea el servicio `/etc/systemd/system/evaluador-dam-panel.service` (sustituye `100.64.0.10` por la salida de `tailscale ip -4`):
+   Crea el servicio `/etc/systemd/system/evaluador-dam-panel.service` (sustituye `100.64.0.10` por la salida de `tailscale ip -4`; al pertenecer al rango Tailscale `100.64.0.0/10`, `panel_web.py` lo acepta con HTTP Basic Auth sin necesidad de `--permitir-http-lan`, flag que se reserva como opt-in explícito para LAN con `RuntimeWarning` por HTTP en claro):
    ```ini
    [Unit]
    Description=Panel Central HTML - Evaluador DAM

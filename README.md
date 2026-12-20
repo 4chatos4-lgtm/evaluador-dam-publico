@@ -69,7 +69,7 @@ ollama ps
 # 3. (Opcional recomendado) Activar el motor PyMuPDF para PDFs con capturas
 python -m pip install pymupdf
 
-# 4. Verificar la instalación con la suite de pruebas (35 tests)
+# 4. Verificar la instalación con la suite de pruebas (39 tests)
 python3 test_evaluador.py
 
 # 5. Configurar la conexión a Moodle (DPAPI en Windows; variables MOODLE_* o opt-in b64 en Linux)
@@ -102,11 +102,14 @@ En Windows dispones también de lanzadores directos (`.bat`), entre ellos `Abrir
   - **Windows:** cifrado nativo **DPAPI** (`dpapi:...`) vinculado al usuario del equipo.
   - **Linux / Ubuntu Server:** usa variables de entorno `MOODLE_TOKEN` / `MOODLE_PASSWORD` (o un `EnvironmentFile` con permisos `0600`), que tienen prioridad sobre `config_moodle.json`.
   - **Fallback Base64 (`b64:`):** desactivado por defecto (*fail-closed*). Requiere opt-in explícito (`EVALUADOR_PERMITIR_SECRETO_B64=1` o confirmación en `--configurar`). **Base64 es codificación reversible, NO cifrado**; protege `config_moodle.json` con `chmod 0600`.
+- **Exposición en red segura (`panel_web.py`):** escucha por defecto en loopback (`127.0.0.1`/`::1`) y permite direcciones **Tailscale** (`100.64.0.0/10`) con HTTP Basic Auth obligatoria; fuera de loopback/Tailscale se bloquea salvo opt-in explícito `--permitir-http-lan` (emite `RuntimeWarning` por HTTP en claro).
+- **Ollama aislado:** mantén Ollama escuchando en **`127.0.0.1`** o restringido por firewall exclusivamente a la interfaz Tailscale / IP fija del OptiPlex (nunca abierto en `0.0.0.0` a la red del centro).
+- **Defensas ante contenido del alumnado:** delimitadores con *nonce* aleatorio contra *prompt injection* (`ollama_client.py`), validación pre-extracción anti-*zip-slip*/*zip-bomb* en `.zip`/`.rar`/`.7z` (`lector_entregas.py`) y `html.escape` completo + saneamiento de clases CSS en `informes_profesor.py`.
 - **Exclusiones Git:** las credenciales (`config_moodle.json`), el estado local (`estado_moodle.json`, `.estado_drive_sync.json`), los logs (`*.log`) y todas las entregas, informes PDF/TXT y cuadernos de notas del alumnado están excluidos mediante `.gitignore`.
 - **Auditorías automatizadas:**
-  - `.agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial` (enlaces, docstrings/JSDoc/Javadoc, ficheros prohibidos, secretos e historial `git log --all`).
-  - `.agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial` (análisis estático AST/regex Python, permisos `0600`, secretos e historial Git; admite `--estricto-pii`).
-- **CI multiplataforma:** el flujo `.github/workflows/ci.yml` ejecuta `unittest` (35 tests), ambos auditores con `--auditar-historial` y `generar_docs_html.py` en `ubuntu-latest` y `windows-latest` (Python `3.11` y `3.12`).
+  - `.agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial` (enlaces, docstrings/JSDoc/Javadoc, ficheros prohibidos, regla `_auditar_config_json()`, secretos e historial `git log --all`).
+  - `.agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial` (análisis estático AST/regex Python, regla `_auditar_config_json()`, permisos `0600`, secretos e historial Git; admite `--estricto-pii`).
+- **CI multiplataforma y GitHub:** el flujo `.github/workflows/ci.yml` ejecuta `gitleaks/gitleaks-action@v2` (historial completo en Linux), `unittest` (39 tests), ambos auditores con `--auditar-historial` y `generar_docs_html.py` en `ubuntu-latest` y `windows-latest` (Python `3.11` y `3.12`). Se recomienda además activar **GitHub Secret Scanning + Push Protection** en la configuración del repositorio.
 
 ## Uso y licencia
 

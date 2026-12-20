@@ -22,7 +22,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from pdf_extractor import ContenidoPDF, ImagenExtraida, extraer_contenido_pdf
 
@@ -541,6 +541,127 @@ def _buscar_extractor_rar() -> tuple[str, list[str]] | None:
     return None
 
 
+def _ruta_archivo_insegura(ruta_entrada: str) -> bool:
+    """Detecta rutas absolutas, unidades Windows o segmentos ``..`` en entradas comprimidas."""
+    limpia = ruta_entrada.strip()
+    if not limpia:
+        return False
+    if limpia.startswith(("/", "\\")):
+        return True
+    p_win = PureWindowsPath(limpia)
+    if p_win.drive or p_win.is_absolute():
+        return True
+    p_posix = PurePosixPath(limpia.replace("\\", "/"))
+    if p_posix.is_absolute():
+        return True
+    return ".." in p_posix.parts or ".." in p_win.parts
+
+
+def _validar_listado_archivo_externo(
+    tipo: str,
+    base_cmd: list[str],
+    ruta_abs: Path,
+) -> str | None:
+    """Inspecciona el contenido de un ``.rar``/``.7z`` antes de extraerlo.
+
+    Comprueba rutas absolutas, traversal (``..``), número máximo de entradas
+    (``MAX_ZIP_ENTRADAS``) y tamaño acumulado conocido (``MAX_BYTES_TOTAL_ZIP``).
+
+    Args:
+        tipo: Identificador del extractor (``7z``, ``7zz``, ``unrar``, ``tar``, ``bsdtar`` o ``unar``).
+        base_cmd: Lista base del extractor (``base_cmd[0]`` es el binario).
+        ruta_abs: Ruta absoluta resuelta al archivo comprimido.
+
+    Returns:
+        Mensaje de error en español si el archivo es inseguro, o ``None`` si pasa la validación.
+    """
+    exe = base_cmd[0]
+    if tipo in ("7z", "7zz"):
+        list_cmd = [exe, "l", "-slt", "--", str(ruta_abs)]
+    elif tipo == "unrar":
+        list_cmd = [exe, "lt", "--", str(ruta_abs)]
+    elif tipo in ("tar", "bsdtar"):
+        list_cmd = [exe, "-tf", str(ruta_abs)]
+    else:
+        return None
+
+    try:
+        res = subprocess.run(
+            list_cmd,
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+        )
+    except Exception as exc:
+        return f"No se pudo inspeccionar el archivo antes de extraer ({tipo}): {exc}"
+
+    if res.returncode != 0:
+        detalle = (res.stderr or res.stdout or "").strip()[:200]
+        return f"Error al listar el contenido del archivo con {tipo}: {detalle}"
+
+    salida = res.stdout or ""
+    entradas = 0
+    total_bytes = 0
+
+    if tipo in ("7z", "7zz"):
+        en_cuerpo = False
+        for linea in salida.splitlines():
+            s = linea.strip()
+            if s.startswith("----------"):
+                en_cuerpo = True
+                continue
+            if not en_cuerpo:
+                continue
+            if s.startswith("Path = "):
+                ruta_ent = s[7:].strip()
+                if _ruta_archivo_insegura(ruta_ent):
+                    return f"Entrada insegura (ruta absoluta o '..') detectada: '{ruta_ent}'."
+                entradas += 1
+                if entradas > MAX_ZIP_ENTRADAS:
+                    return f"El archivo supera el límite de {MAX_ZIP_ENTRADAS} entradas."
+            elif s.startswith("Size = "):
+                val = s[7:].strip()
+                if val.isdigit():
+                    total_bytes += int(val)
+                    if total_bytes > MAX_BYTES_TOTAL_ZIP:
+                        return (
+                            f"El tamaño descomprimido supera el límite de "
+                            f"{MAX_BYTES_TOTAL_ZIP // (1024 * 1024)} MB."
+                        )
+    elif tipo == "unrar":
+        for linea in salida.splitlines():
+            s = linea.strip()
+            if s.startswith("Name:"):
+                ruta_ent = s[5:].strip()
+                if _ruta_archivo_insegura(ruta_ent):
+                    return f"Entrada insegura (ruta absoluta o '..') detectada: '{ruta_ent}'."
+                entradas += 1
+                if entradas > MAX_ZIP_ENTRADAS:
+                    return f"El archivo supera el límite de {MAX_ZIP_ENTRADAS} entradas."
+            elif s.startswith("Size:"):
+                val = s[5:].strip()
+                if val.isdigit():
+                    total_bytes += int(val)
+                    if total_bytes > MAX_BYTES_TOTAL_ZIP:
+                        return (
+                            f"El tamaño descomprimido supera el límite de "
+                            f"{MAX_BYTES_TOTAL_ZIP // (1024 * 1024)} MB."
+                        )
+    else:  # tar / bsdtar
+        for linea in salida.splitlines():
+            ruta_ent = linea.strip()
+            if not ruta_ent:
+                continue
+            if _ruta_archivo_insegura(ruta_ent):
+                return f"Entrada insegura (ruta absoluta o '..') detectada: '{ruta_ent}'."
+            entradas += 1
+            if entradas > MAX_ZIP_ENTRADAS:
+                return f"El archivo supera el límite de {MAX_ZIP_ENTRADAS} entradas."
+
+    return None
+
+
 def _leer_archivo_comprimido_externo(
     ruta_archivo: Path,
     prefijo_relativo: str,
@@ -559,6 +680,20 @@ def _leer_archivo_comprimido_externo(
         entrega.archivos_omitidos.append(prefijo_relativo)
         return
 
+    ruta_abs = ruta_archivo.resolve()
+    try:
+        if ruta_abs.stat().st_size > MAX_BYTES_ARCHIVO:
+            entrega.avisos.append(
+                f"Archivo comprimido '{prefijo_relativo}' omitido por superar "
+                f"{MAX_BYTES_ARCHIVO // (1024 * 1024)} MB."
+            )
+            entrega.archivos_omitidos.append(prefijo_relativo)
+            return
+    except OSError as exc:
+        entrega.avisos.append(f"No se pudo comprobar tamaño de '{prefijo_relativo}': {exc}")
+        entrega.archivos_omitidos.append(prefijo_relativo)
+        return
+
     extractor = _buscar_extractor_rar()
     if extractor is None:
         entrega.avisos.append(
@@ -570,16 +705,24 @@ def _leer_archivo_comprimido_externo(
         return
 
     tipo, base_cmd = extractor
+    error_listado = _validar_listado_archivo_externo(tipo, base_cmd, ruta_abs)
+    if error_listado:
+        entrega.avisos.append(
+            f"Archivo comprimido '{prefijo_relativo}' omitido por seguridad: {error_listado}"
+        )
+        entrega.archivos_omitidos.append(prefijo_relativo)
+        return
+
     with tempfile.TemporaryDirectory(prefix="eval_dam_rar_") as tmp_dir:
         tmp_path = Path(tmp_dir)
         if tipo in ("7z", "7zz"):
-            cmd = [*base_cmd, "-snl", f"-o{tmp_path}", str(ruta_archivo)]
+            cmd = [*base_cmd, "-snl", f"-o{tmp_path}", "--", str(ruta_abs)]
         elif tipo == "unrar":
-            cmd = [*base_cmd, "-ol", str(ruta_archivo), str(tmp_path) + os.sep]
+            cmd = [*base_cmd, "-ol", "--", str(ruta_abs), str(tmp_path) + os.sep]
         elif tipo in ("tar", "bsdtar"):
-            cmd = [*base_cmd, str(ruta_archivo), "-C", str(tmp_path)]
+            cmd = [*base_cmd, str(ruta_abs), "-C", str(tmp_path)]
         else:  # unar
-            cmd = [*base_cmd, "-o", str(tmp_path), str(ruta_archivo)]
+            cmd = [*base_cmd, "-o", str(tmp_path), "--", str(ruta_abs)]
 
         try:
             res = subprocess.run(

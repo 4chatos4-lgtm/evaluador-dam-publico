@@ -42,6 +42,7 @@ cd evaluador-dam</code></pre>
 <pre><code class="language-bash">   python smoke_test_ollama.py --solo-verificar   # Solo conectividad y modelo (sin inferencia)
    python smoke_test_ollama.py                    # Prueba completa con JSON y tok/s
    ollama ps</code></pre>
+<blockquote><strong>Seguridad de red:</strong> mantén Ollama escuchando en <strong><code>127.0.0.1</code></strong> o restringido por firewall exclusivamente a la IP fija del OptiPlex / interfaz Tailscale (nunca abierto en <code>0.0.0.0</code> a la red del centro).</blockquote>
 <blockquote><strong>Nota sobre WSL2 + Windows:</strong> si usas Ollama instalado en Windows y ejecutas scripts desde WSL, desactiva cualquier servicio Ollama duplicado dentro de WSL (<code>sudo snap stop --disable ollama</code>) y apunta <code>--ollama-url</code> a la puerta de enlace del host Windows (p. ej. <code>http://192.168.128.1:11434</code>).</blockquote>
 <h2 id="4-activar-pymupdf-opcional-pero-muy-recomendado">4. Activar <code>PyMuPDF</code> (opcional pero muy recomendado)</h2>
 <p>El evaluador funciona sin dependencias externas, pero instalar <code>pymupdf</code> mejora la extracción de texto en orden de lectura y permite renderizar páginas completas de PDFs escaneados o generados con <em>Microsoft Print to PDF</em>:</p>
@@ -66,11 +67,11 @@ python programar_tarea_windows.py --probar</code></pre>
 <h2 id="7-verificar-la-instalaci-n">7. Verificar la instalación</h2>
 <p>Ejecuta la suite completa de pruebas unitarias:</p>
 <pre><code class="language-bash">python3 -m unittest discover -s . -p &quot;test_*.py&quot;</code></pre>
-<p>El resultado esperado es <code>Ran 35 tests ... OK</code>.</p>
-<p>Para auditar seguridad, secretos, historial Git y documentación (equivalente a <code>.github/workflows/ci.yml</code>):</p>
+<p>El resultado esperado es <code>Ran 39 tests ... OK</code>.</p>
+<p>Para auditar seguridad, secretos, historial Git y documentación (equivalente a <code>.github/workflows/ci.yml</code>, que además ejecuta <code>gitleaks/gitleaks-action@v2</code> en Linux):</p>
 <pre><code class="language-bash">python3 .agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial
 python3 .agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial</code></pre>
-<p>Para abrir el Panel Central HTML en Linux/macOS puedes ejecutar <code>./abrir_panel_dam.sh</code> (o <code>Abrir_Panel_DAM.bat</code> en Windows).</p>
+<p>Para abrir el Panel Central HTML en Linux/macOS puedes ejecutar <code>./abrir_panel_dam.sh</code> (o <code>Abrir_Panel_DAM.bat</code> en Windows). Fuera de loopback (<code>127.0.0.1</code>/<code>::1</code>) y Tailscale (<code>100.64.0.0/10</code>), <code>panel_web.py</code> exige además <code>--permitir-http-lan</code> explícito (HTTP en claro) junto con HTTP Basic Auth. Si publicas el repositorio en GitHub, activa <strong>Secret Scanning + Push Protection</strong> en la configuración de seguridad del repositorio.</p>
 <p>La documentación completa y la referencia de API navegable están disponibles en <a href="index.html">docs/html/index.html</a> (puedes regenerarla tras cambios en código o guías con <code>python generar_docs_html.py</code>).</p>
     </article>
   </main>

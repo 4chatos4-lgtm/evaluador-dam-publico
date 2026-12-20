@@ -165,8 +165,9 @@ def generar_informe_grupo(
     if alertas:
         md.extend(["", f"## Alertas privadas de similitud ({len(alertas)})"])
         for al in alertas:
+            nivel_md = str(al.get("nivel", "")).upper()
             md.append(
-                f"- **[{al['nivel'].upper()}] {al['alumno_a']} ↔ {al['alumno_b']}**: "
+                f"- **[{nivel_md}] {al['alumno_a']} ↔ {al['alumno_b']}**: "
                 + "; ".join(al["motivos"])
             )
 
@@ -211,7 +212,7 @@ def generar_informe_grupo(
             badge_rev = " <span class='badge'>REVISAR</span>"
         resumen_c = html.escape(str(r.get("evaluacion", {}).get("resumen_general", ""))[:220])
         filas_html.append(
-            f"<tr><td><strong>{html.escape(r['nombre_alumno'])}</strong>{badge_rev}</td>"
+            f"<tr><td><strong>{html.escape(str(r['nombre_alumno']))}</strong>{badge_rev}</td>"
             f"<td class='num {clase}'>{nota_v:.2f}</td>"
             f"<td>{html.escape(str(r.get('calificacion_cualitativa', '')))}</td>"
             f"<td class='small'>{resumen_c}</td></tr>"
@@ -227,24 +228,32 @@ def generar_informe_grupo(
         items_ra = []
         for ra in vinculo_curricular["ras"]:
             ces_li = "".join(
-                f"<li><code>{html.escape(ra['id'])}.{html.escape(ce['letra'])}</code> ({ce['peso_pct']}%) — {html.escape(ce['descripcion'])}</li>"
+                f"<li><code>{html.escape(str(ra['id']))}.{html.escape(str(ce['letra']))}</code> "
+                f"({html.escape(str(ce['peso_pct']))}%) — {html.escape(str(ce['descripcion']))}</li>"
                 for ce in ra.get("criterios", [])
             )
             items_ra.append(
-                f"<div class='ra-box'><strong>{html.escape(ra['id'])} ({ra['peso_pct']}% del módulo)</strong>: "
-                f"{html.escape(ra['descripcion'])}<ul>{ces_li}</ul></div>"
+                f"<div class='ra-box'><strong>{html.escape(str(ra['id']))} "
+                f"({html.escape(str(ra['peso_pct']))}% del módulo)</strong>: "
+                f"{html.escape(str(ra['descripcion']))}<ul>{ces_li}</ul></div>"
             )
         ras_html = f"<h2>Vinculación curricular (Programación 2026-2027)</h2>{''.join(items_ra)}"
 
     alertas_html = ""
     if alertas:
-        al_li = "".join(
-            f"<li class='alerta-{al['nivel']}'><strong>[{al['nivel'].upper()}] "
-            f"{html.escape(al['alumno_a'])} &harr; {html.escape(al['alumno_b'])}</strong>: "
-            f"{html.escape('; '.join(al['motivos']))}</li>"
-            for al in alertas
-        )
-        alertas_html = f"<h2>Alertas privadas de similitud ({len(alertas)})</h2><ul class='alertas'>{al_li}</ul>"
+        niveles_validos = {"alto", "medio", "bajo"}
+        al_items: list[str] = []
+        for al in alertas:
+            nivel_raw = str(al.get("nivel", "")).strip().lower()
+            nivel_css = nivel_raw if nivel_raw in niveles_validos else "medio"
+            nivel_txt = html.escape(str(al.get("nivel", "")).upper())
+            motivos_txt = html.escape("; ".join(str(m) for m in al.get("motivos", [])))
+            al_items.append(
+                f"<li class='alerta-{nivel_css}'><strong>[{nivel_txt}] "
+                f"{html.escape(str(al.get('alumno_a', '')))} &harr; {html.escape(str(al.get('alumno_b', '')))}</strong>: "
+                f"{motivos_txt}</li>"
+            )
+        alertas_html = f"<h2>Alertas privadas de similitud ({len(alertas)})</h2><ul class='alertas'>{''.join(al_items)}</ul>"
 
     criterios_html = ""
     if criterios_stats:
@@ -293,15 +302,16 @@ def generar_informe_grupo(
   ul.alertas li {{ padding: 6px 10px; margin: 4px 0; border-radius: 5px; list-style: none; }}
   .alerta-alto {{ background: #fee2e2; color: #991b1b; }}
   .alerta-medio {{ background: #fef3c7; color: #92400e; }}
+  .alerta-bajo {{ background: #e0f2fe; color: #075985; }}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Informe ejecutivo de clase · {html.escape(titulo_ejercicio)}</h1>
-  <div class="meta">{html.escape(modulo)} · Generado el {fecha_str} · RAs: <strong>{html.escape(etq_ras or 'No vinculados')}</strong></div>
+  <h1>Informe ejecutivo de clase · {html.escape(str(titulo_ejercicio))}</h1>
+  <div class="meta">{html.escape(str(modulo))} · Generado el {html.escape(str(fecha_str))} · RAs: <strong>{html.escape(str(etq_ras or 'No vinculados'))}</strong></div>
   <div class="kpis">
     <div class="kpi"><div class="v">{n}</div><div class="l">Alumnos evaluados</div></div>
-    <div class="kpi"><div class="v">{media:.2f} / {escala_txt}</div><div class="l">Nota media del grupo</div></div>
+    <div class="kpi"><div class="v">{media:.2f} / {html.escape(str(escala_txt))}</div><div class="l">Nota media del grupo</div></div>
     <div class="kpi"><div class="v">{aprobados} ({tasa_aprob:.0f}%)</div><div class="l">Aprobados ({sobresalientes} sobresalientes)</div></div>
     <div class="kpi"><div class="v">{suspensos}</div><div class="l">Suspensos</div></div>
   </div>

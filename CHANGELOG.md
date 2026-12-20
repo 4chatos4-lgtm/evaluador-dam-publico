@@ -2,6 +2,18 @@
 
 Todas las novedades relevantes de este proyecto se documentan siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.2.1] - 2026-12-20
+
+### Seguridad
+- **Control de exposición de red y `cwd` en `panel_web.py`:** añadido `_es_ip_tailscale()` (`100.64.0.0/10`) y parámetro/flag `--permitir-http-lan` en `crear_servidor()` y `main()`. Fuera de loopback (`127.0.0.1`/`::1`) y Tailscale se bloquea con `ValueError` porque HTTP Basic Auth viajaría en claro; con opt-in explícito emite `RuntimeWarning` y aviso por `stderr`. Fijado `cwd=base_dir` en `_construir_accion` (incluido `evaluar_mortadelo`).
+- **Validación pre-extracción de `.rar`/`.7z` (`lector_entregas.py`):** comprobación de tamaño `stat().st_size > MAX_BYTES_ARCHIVO`, nuevos helpers `_ruta_archivo_insegura()` y `_validar_listado_archivo_externo()` (`7z`/`7zz l -slt --`, `unrar lt --`, `tar`/`bsdtar -tf`) que rechazan rutas absolutas, unidades Windows, `..`, exceso de entradas (`MAX_ZIP_ENTRADAS`) o exceso de bytes totales (`MAX_BYTES_TOTAL_ZIP`). Uso de `ruta_archivo.resolve()` y separador `--` antes del argumento de ruta en `7z`, `7zz`, `unrar` y `unar`.
+- **Blindaje XSS en informes de grupo (`informes_profesor.py`):** en `generar_informe_grupo()` se valida la clase CSS de `al["nivel"]` contra `{"alto", "medio", "bajo"}` (fallback `"medio"`, estilo `.alerta-bajo`) y se aplica `html.escape(str(...))` a `nivel`, `motivos`, `alumno_a`/`alumno_b`, `peso_pct`, `fecha_str`, `escala_txt` y demás campos interpolados.
+- **Regla `_auditar_config_json()` en auditores (`auditar_seguridad.py`, `auditar_repo.py`):** marca como hallazgo crítico/bloqueante cualquier archivo `config_*.json` (excluyendo `*.ejemplo.json` y `config_ejemplo.json`) que contenga claves sensibles no vacías (`token`, `token_protegido`, `password`, `password_cifrada`, `password_protegida`, `password_b64`, `usuario`, `wol_mac`, `drive_root_folder_id`) o `moodle_url` real; `config_mortadelo_filemon.json` queda validado limpio.
+- **Escaneo de secretos en CI (`.github/workflows/ci.yml`):** añadido paso `gitleaks/gitleaks-action@v2` (`if: runner.os == 'Linux'`, `continue-on-error: false`, `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`) sobre el historial completo (`fetch-depth: 0`).
+
+### Añadido
+- **Pruebas de seguridad `v1.2.1` (`test_evaluador.py`):** ampliada la suite de 35 a **39 pruebas** (`test_v121_panel_lan_tailscale_y_cwd`, `test_v121_validar_listado_archivo_externo`, `test_v121_informe_grupo_escapa_xss` y `test_v121_auditores_bloquean_config_secreto_json`).
+
 ## [1.2.0] - 2026-12-20
 
 ### Seguridad

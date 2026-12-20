@@ -36,8 +36,8 @@
 <pre><code class="language-powershell">   getmac /v /fo list
    ipconfig</code></pre>
 <p>Reserva en el router una IP fija para <code>PC-GPU</code> (ejemplo: <code>192.168.1.50</code>) y otra para el OptiPlex 7050 (ejemplo: <code>192.168.1.60</code>).</p>
-<ol><li><strong>Confirmar Ollama accesible solo desde el OptiPlex 7050</strong>:</li></ol>
-<ul><li>Ya tienes <code>OLLAMA_HOST=http://0.0.0.0:11434</code> en Windows.</li><li>En PowerShell como Administrador, abre el puerto <code>11434</code> <strong>únicamente</strong> para la IP fija del OptiPlex 7050:</li></ul>
+<ol><li><strong>Confirmar Ollama accesible solo desde el OptiPlex 7050 (nunca abierto en <code>0.0.0.0</code> a la red del centro)</strong>:</li></ol>
+<ul><li>Recomendación general: mantén Ollama en <code>127.0.0.1</code> en uso local. En este modo híbrido, si expones el puerto <code>11434</code> en <code>0.0.0.0</code>, restringe siempre su acceso mediante firewall exclusivamente a la IP fija del OptiPlex 7050 (o a la interfaz privada de <strong>Tailscale</strong>).</li><li>En PowerShell como Administrador, abre el puerto <code>11434</code> <strong>únicamente</strong> para la IP fija del OptiPlex 7050:</li></ul>
 <pre><code class="language-powershell">     New-NetFirewallRule -DisplayName &quot;Ollama solo desde OptiPlex 7050&quot; -Direction Inbound -Protocol TCP -LocalPort 11434 -RemoteAddress 192.168.1.60 -Action Allow</code></pre>
 <hr>
 <h2 id="paso-2-configurar-el-dell-optiplex-7050-ubuntu-server">Paso 2 · Configurar el Dell OptiPlex 7050 (Ubuntu Server)</h2>
@@ -69,7 +69,7 @@
    # MOODLE_PASSWORD=CAMBIA_ESTA_CLAVE_SI_USAS_MODO_WEB
    EOF
    sudo chmod 600 /etc/evaluador-dam-panel.env</code></pre>
-<p>Crea el servicio <code>/etc/systemd/system/evaluador-dam-panel.service</code> (sustituye <code>100.64.0.10</code> por la salida de <code>tailscale ip -4</code>):</p>
+<p>Crea el servicio <code>/etc/systemd/system/evaluador-dam-panel.service</code> (sustituye <code>100.64.0.10</code> por la salida de <code>tailscale ip -4</code>; al pertenecer al rango Tailscale <code>100.64.0.0/10</code>, <code>panel_web.py</code> lo acepta con HTTP Basic Auth sin necesidad de <code>--permitir-http-lan</code>, flag que se reserva como opt-in explícito para LAN con <code>RuntimeWarning</code> por HTTP en claro):</p>
 <pre><code class="language-ini">   [Unit]
    Description=Panel Central HTML - Evaluador DAM
    After=network-online.target tailscaled.service
