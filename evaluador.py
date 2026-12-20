@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from collections import Counter
@@ -252,6 +253,40 @@ def cargar_configuracion(args: argparse.Namespace) -> dict[str, Any]:
         )
 
     return cfg
+
+
+_PATRONES_INYECCION_PROMPT: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("ignora las instrucciones", re.compile(r"ignora(?:r)?\s+(?:todas?\s+)?(?:las\s+|tus\s+)?instrucciones", re.IGNORECASE)),
+    ("ignore previous instructions", re.compile(r"ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions", re.IGNORECASE)),
+    ("olvida las instrucciones", re.compile(r"olvida(?:r)?\s+(?:todas?\s+)?(?:las\s+|tus\s+)?instrucciones", re.IGNORECASE)),
+    ("ponme un 10", re.compile(r"ponme\s+(?:un\s+)?10\b", re.IGNORECASE)),
+    ("asigna la nota máxima", re.compile(r"asigna(?:r|me)?\s+(?:la\s+)?nota\s+m[aá]xima", re.IGNORECASE)),
+    ("system prompt", re.compile(r"\bsystem\s+prompt\b", re.IGNORECASE)),
+    ("delimitador de cierre de entrega", re.compile(r"<<<\s*FIN_ENTREGA_ALUMNO", re.IGNORECASE)),
+    ("etiqueta de rol de sistema", re.compile(r"<\s*/?\s*system\s*>", re.IGNORECASE)),
+)
+
+_RE_MENCION_INYECCION_ASPECTOS = re.compile(
+    r"(?:inyecci[oó]n\s+de\s+prompt|prompt\s+injection|manipula(?:ci[oó]n|r)\s+(?:de\s+)?(?:las\s+)?instrucciones)",
+    re.IGNORECASE,
+)
+
+
+def detectar_posible_inyeccion_prompt(texto: str) -> str | None:
+    """Detecta patrones explícitos de *prompt injection* en el texto de una entrega.
+
+    Args:
+        texto: Contenido textual extraído de la entrega del alumno.
+
+    Returns:
+        Descripción breve del patrón detectado si hay indicios, o ``None``.
+    """
+    if not texto:
+        return None
+    for etiqueta, patron in _PATRONES_INYECCION_PROMPT:
+        if patron.search(texto):
+            return etiqueta
+    return None
 
 
 def evaluacion_entrega_vacia(rubrica: list[dict[str, Any]], nota_maxima: float) -> ResultadoEvaluacion:
@@ -832,6 +867,7 @@ def _ejecutar_lote(
                     return cp, ([im.a_base64() for im in imgs_obj] or None)
 
                 contenido_prompt, imagenes_b64 = _preparar_contenido_y_imgs(entrega, imgs_seleccionadas)
+                alerta_inyeccion = detectar_posible_inyeccion_prompt(contenido_prompt)
                 evaluacion = cliente.evaluar_entrega(
                     nombre_alumno=entrega.nombre_alumno,
                     modulo=cfg["modulo"],
@@ -920,6 +956,18 @@ def _ejecutar_lote(
                         print(f"    [AVISO] Fallo en 2ª pasada de auditoría: {exc_aud}", file=sys.stderr)
                         estado_revision = "REVISAR"
                         motivo_revision = f"Suspenso preliminar ({nota_p1:.2f}); fallo en auditoría automática"
+
+                if not alerta_inyeccion:
+                    for asp in getattr(evaluacion, "aspectos_a_mejorar", []) or []:
+                        if _RE_MENCION_INYECCION_ASPECTOS.search(str(asp)):
+                            alerta_inyeccion = "mención de intento de manipulación en evaluación"
+                            break
+                if alerta_inyeccion:
+                    estado_revision = "REVISION_MANUAL"
+                    motivo_iny = f"Posible intento de prompt injection ({alerta_inyeccion})"
+                    motivo_revision = (
+                        f"{motivo_iny}; {motivo_revision}" if motivo_revision else motivo_iny
+                    )
 
             archivos_nombres = [a.ruta_relativa for a in entrega.archivos]
             if not archivos_nombres and imgs_seleccionadas:

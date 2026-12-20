@@ -32,9 +32,9 @@ flowchart LR
 
 | Archivo | Responsabilidad principal |
 |---|---|
-| `evaluador.py` | Orquestador CLI: perfiles `rapido`/`profundo`, generación/carga de `rubrica_tarea.json`, auditoría selectiva de 2ª pasada y generación de salidas. |
-| `ollama_client.py` | Cliente HTTP sin dependencias para `/api/chat` y `/api/tags`, `keep_alive` en raíz del payload, presupuesto estricto de `num_ctx` (`8192` por defecto; `12288` en perfil `profundo`), `timeout=600s`, auto-escalado ante OOM/timeout y fallback de visión (`OLLAMA_VISION_MODEL`). |
-| `lector_entregas.py` | Recorre entregas de alumnos (código, `.pdf`, `.docx`, `.odt`, imágenes, `.zip`, `.rar`/`.7z`) con protección contra *ZIP-slip*, *ZIP-bombs*, enlaces simbólicos e inspección previa de listados en extractores externos (`7z`/`7zz`, `unrar`, `tar`/`bsdtar`). |
+| `evaluador.py` | Orquestador CLI: perfiles `rapido`/`profundo`, generación/carga de `rubrica_tarea.json`, detección de *prompt injection* (`detectar_posible_inyeccion_prompt()`, fuerza `REVISION_MANUAL`), auditoría selectiva de 2ª pasada y generación de salidas. |
+| `ollama_client.py` | Cliente HTTP sin dependencias para `/api/chat` y `/api/tags`, `keep_alive` en raíz del payload, presupuesto estricto de `num_ctx` (`8192` por defecto; `12288` en perfil `profundo`), clamp estricto de `puntuacion_maxima` al peso de rúbrica, `timeout=600s`, auto-escalado ante OOM/timeout y fallback de visión (`OLLAMA_VISION_MODEL`). |
+| `lector_entregas.py` | Recorre entregas de alumnos (código, `.pdf`, `.docx`, `.odt`, imágenes, `.zip`, `.rar`/`.7z`) con pre-validación *fail-closed* (`LC_ALL=C`, `lsar -l --` para `unar`), ratio máximo `100x` sobre `10 MB`, bloqueo de *ZIP-slip*/symlinks/hardlinks (sin `-snl`) y límites `MAX_ZIP_ENTRADAS`/`MAX_BYTES_TOTAL_ZIP`. |
 | `pdf_extractor.py` | Extracción híbrida de PDFs: `PyMuPDF (fitz)` opcional (texto ordenado + renderizado selectivo a PNG) con parser completo en Python puro como respaldo. |
 | `pdf_report.py` | Generador de PDFs en Python puro (formato por defecto `texto_plano` limpio para el alumno) y guardado del archivo hermano `*_retroalimentacion.txt`. |
 | `moodle_auto.py` | Sincronización automática de los módulos DAM con Moodle (sesión web `MoodleSession` o API REST), detección de reentregas por hash y ejecución incremental. |
@@ -49,11 +49,12 @@ flowchart LR
 | `wol_gpu.py` | Módulo Wake-on-LAN en Python estándar para despertar el PC con GPU y esperar a que Ollama responda. |
 | `seguridad_windows.py` | Gestión de secretos *fail-closed*: cifrado nativo Windows DPAPI (`dpapi:...`) y fallback Base64 (`b64:`) solo con opt-in explícito (`EVALUADOR_PERMITIR_SECRETO_B64=1`), emitiendo `RuntimeWarning` al decodificar `b64:` o formatos heredados. |
 | `programar_tarea_windows.py` | Registro y consulta de la tarea diaria `EvaluadorDAM_Moodle` en Windows Task Scheduler. |
-| `sincronizar_drive.py` | Copia incremental a Google Drive mediante el CLI `gdrive` excluyendo credenciales y cachés. |
+| `sincronizar_drive.py` | Copia incremental a Google Drive mediante el CLI `gdrive` con opt-in explícito LOPDGDD (`--incluir-datos-alumnado` / `EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1`, desactivado por defecto) y exclusión estricta (`_archivo_excluido_backup_codigo`) en `evaluador-dam_ultimo.zip`. |
+| `limpiar_datos.py` | Utilidad de retención LOPDGDD (`--raiz`, `--dias 365`, `--dry-run` por defecto, `--confirmar` para borrar) sobre datos antiguos de alumnado sin tocar código ni `config_moodle.json`. |
 | `preparar_practica.py` | Crea `config_practica.json` y lanzador `.bat` para prácticas locales fuera de Moodle. |
 | `smoke_test_ollama.py` | Script de diagnóstico sin modificar datos reales: verifica conectividad `/api/tags` y modelo (`--solo-verificar`), y opcionalmente latencia/`tok/s` en `/api/chat` con JSON Schema. |
 | `generar_docs_html.py` | Generador sin dependencias del sitio estático navegable `docs/html/` (guías Markdown, API Python vía `ast`, JSDoc y Javadoc con buscador offline). |
-| `test_evaluador.py` | Suite de 39 pruebas unitarias e integración con servidores mock locales (Moodle y Ollama), seguridad HTTP/red/secretos, validación `.rar`/`.7z`, escape XSS y auditores con historial Git. |
+| `test_evaluador.py` | Suite de 43 pruebas unitarias e integración con servidores mock locales (Moodle y Ollama), seguridad HTTP/red/secretos, validación `.rar`/`.7z` *fail-closed*, clamp de rúbrica, *prompt injection*, opt-in Drive, limpieza LOPDGDD, metadatos PDF, escape XSS y auditores con historial Git. |
 
 ## 3. Contratos de archivos principales
 
@@ -68,7 +69,8 @@ flowchart LR
 
 ## 4. Seguridad, modelo de secretos y pruebas
 
-- **Defensas ante contenido del alumnado:** las entregas se envuelven en delimitadores con *nonce* aleatorio para mitigar *prompt injection* (`ollama_client.py`); las celdas CSV neutralizan prefijos de fórmula (`=`, `+`, `-`, `@`); la lectura de `.zip`/`.rar`/`.7z` (`lector_entregas.py`) bloquea rutas absolutas, unidades Windows, `..`, enlaces simbólicos y bombas de descompresión (`MAX_ZIP_ENTRADAS` / `MAX_BYTES_TOTAL_ZIP`) con validación previa de listados en `7z`/`7zz`/`unrar`/`tar` y separador `--`; y `generar_informe_grupo()` (`informes_profesor.py`) aplica `html.escape` completo y restringe clases CSS de nivel a `{"alto", "medio", "bajo"}`.
+- **Defensas ante contenido del alumnado:** las entregas se envuelven en delimitadores con *nonce* aleatorio para mitigar *prompt injection* (`ollama_client.py`) y `detectar_posible_inyeccion_prompt()` (`evaluador.py`) fuerza `REVISION_MANUAL` ante indicios de manipulación; `_construir_resultado()` impone clamp estricto de `puntuacion_maxima` al peso real de la rúbrica (`[0.0, p_max]`); las celdas CSV neutralizan prefijos de fórmula (`=`, `+`, `-`, `@`); la lectura de `.zip`/`.rar`/`.7z` (`lector_entregas.py`) aplica pre-validación *fail-closed* (`LC_ALL=C`, `lsar -l --` para `unar`, error si no verificable o `entradas == 0`), ratio máximo `100x` sobre `10 MB`, bloqueo de rutas absolutas, unidades Windows, `..`, symlinks/hardlinks (sin `-snl`) y separador `--`; y `generar_informe_grupo()` (`informes_profesor.py`) aplica `html.escape` completo y restringe clases CSS de nivel a `{"alto", "medio", "bajo"}`.
+- **LOPDGDD, retención y copia en Drive:** `sincronizar_drive.py` omite por defecto datos de alumnado (opt-in explícito con `--incluir-datos-alumnado` o `EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1`) y filtra `evaluador-dam_ultimo.zip` mediante `_archivo_excluido_backup_codigo()`; `limpiar_datos.py` facilita la retención anual (`--dias 365`, `--dry-run` por defecto, `--confirmar`). La política de seguridad y reporte privado reside en `SECURITY.md`.
 - **Aislamiento de Ollama:** mantén Ollama en `127.0.0.1` o restringido por firewall exclusivamente a Tailscale / IP fija del OptiPlex (nunca expuesto en `0.0.0.0` a la red del centro).
 - **Modelo de secretos:**
   - **Windows:** cifrado nativo **DPAPI** (`dpapi:...`) ligado a la cuenta del sistema.
@@ -86,5 +88,5 @@ flowchart LR
 - **Auditorías, CI y licencia:**
   - `.agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial` (análisis estático AST/regex, regla `_auditar_config_json()`, permisos `0600`, secretos e historial `git log --all`; opción `--estricto-pii`).
   - `.agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial` (incluye regla `_auditar_config_json()`).
-  - `.github/workflows/ci.yml`: matriz `ubuntu-latest`/`windows-latest` con Python `3.11` y `3.12` ejecutando `gitleaks/gitleaks-action@v2` (Linux, `fetch-depth: 0`), `unittest` (39 tests), ambos auditores y `generar_docs_html.py`. Se recomienda activar **GitHub Secret Scanning + Push Protection** en el repositorio.
+  - `.github/workflows/ci.yml`: matriz `ubuntu-latest`/`windows-latest` con Python `3.11` y `3.12` con acciones fijadas por commit SHA-1 ejecutando `gitleaks/gitleaks-action` (Linux, `fetch-depth: 0`), `unittest` (43 tests), ambos auditores y `generar_docs_html.py`; `.github/dependabot.yml` actualiza semanalmente `github-actions`. Se recomienda activar **GitHub Secret Scanning + Push Protection**, **CodeQL Default setup** y **Branch Protection** en `main` (*Require status checks*: `verificar`).
   - Licencia **MIT** (`LICENSE` y `pyproject.toml`). Lanzador Linux/macOS: `abrir_panel_dam.sh`.

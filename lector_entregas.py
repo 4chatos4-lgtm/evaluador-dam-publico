@@ -29,6 +29,8 @@ from pdf_extractor import ContenidoPDF, ImagenExtraida, extraer_contenido_pdf
 MAX_BYTES_ARCHIVO = 40 * 1024 * 1024
 MAX_BYTES_TOTAL_ZIP = 200 * 1024 * 1024
 MAX_ZIP_ENTRADAS = 2000
+MAX_RATIO_COMPRESION = 100
+UMBRAL_MIN_RATIO_BYTES = 10 * 1024 * 1024
 
 # Extensiones de texto y código habituales en 1º de DAM
 TEXT_EXTENSIONS: set[str] = {
@@ -453,6 +455,10 @@ def _leer_zip(
     forzar_render_paginas: bool = False,
 ) -> None:
     try:
+        tam_zip = ruta_zip.stat().st_size
+    except OSError:
+        tam_zip = 0
+    try:
         with zipfile.ZipFile(ruta_zip, "r") as zf:
             infos = sorted(zf.infolist(), key=lambda i: _orden_natural(i.filename))
             if len(infos) > MAX_ZIP_ENTRADAS:
@@ -467,6 +473,7 @@ def _leer_zip(
                 if not i.is_dir() and Path(i.filename).suffix.lower() == ".pdf"
             }
             total_bytes = 0
+            limite_ratio = max(tam_zip * MAX_RATIO_COMPRESION, UMBRAL_MIN_RATIO_BYTES)
             for info in infos:
                 if info.is_dir():
                     continue
@@ -487,6 +494,12 @@ def _leer_zip(
                     if total_bytes > MAX_BYTES_TOTAL_ZIP:
                         entrega.avisos.append(
                             f"El ZIP '{prefijo_relativo}' excede el límite de descompresión ({MAX_BYTES_TOTAL_ZIP // (1024 * 1024)} MB)."
+                        )
+                        break
+                    if tam_zip > 0 and total_bytes > limite_ratio:
+                        entrega.avisos.append(
+                            f"El ZIP '{prefijo_relativo}' fue omitido por posible bomba de compresión "
+                            f"(ratio > {MAX_RATIO_COMPRESION}x)."
                         )
                         break
                 except Exception as exc:
@@ -562,10 +575,11 @@ def _validar_listado_archivo_externo(
     base_cmd: list[str],
     ruta_abs: Path,
 ) -> str | None:
-    """Inspecciona el contenido de un ``.rar``/``.7z`` antes de extraerlo.
+    """Inspecciona en modo fail-closed el contenido de un ``.rar``/``.7z`` antes de extraerlo.
 
-    Comprueba rutas absolutas, traversal (``..``), número máximo de entradas
-    (``MAX_ZIP_ENTRADAS``) y tamaño acumulado conocido (``MAX_BYTES_TOTAL_ZIP``).
+    Comprueba rutas absolutas, traversal (``..``), enlaces simbólicos/duros,
+    número máximo de entradas (``MAX_ZIP_ENTRADAS``), tamaño acumulado conocido
+    (``MAX_BYTES_TOTAL_ZIP``) y ratio de compresión (``MAX_RATIO_COMPRESION``).
 
     Args:
         tipo: Identificador del extractor (``7z``, ``7zz``, ``unrar``, ``tar``, ``bsdtar`` o ``unar``).
@@ -573,7 +587,8 @@ def _validar_listado_archivo_externo(
         ruta_abs: Ruta absoluta resuelta al archivo comprimido.
 
     Returns:
-        Mensaje de error en español si el archivo es inseguro, o ``None`` si pasa la validación.
+        Mensaje de error en español si el archivo es inseguro o no verificable,
+        o ``None`` si supera todas las comprobaciones.
     """
     exe = base_cmd[0]
     if tipo in ("7z", "7zz"):
@@ -581,9 +596,21 @@ def _validar_listado_archivo_externo(
     elif tipo == "unrar":
         list_cmd = [exe, "lt", "--", str(ruta_abs)]
     elif tipo in ("tar", "bsdtar"):
-        list_cmd = [exe, "-tf", str(ruta_abs)]
+        list_cmd = [exe, "-tvf", str(ruta_abs)]
+    elif tipo == "unar":
+        lsar_bin = shutil.which("lsar")
+        if not lsar_bin:
+            return f"No se pudo prevalidar el archivo con {tipo}; omitido por seguridad."
+        list_cmd = [lsar_bin, "-l", "--", str(ruta_abs)]
     else:
-        return None
+        return f"No se pudo prevalidar el archivo con {tipo}; omitido por seguridad."
+
+    try:
+        tam_comprimido = ruta_abs.stat().st_size
+    except OSError:
+        tam_comprimido = 0
+    limite_ratio = max(tam_comprimido * MAX_RATIO_COMPRESION, UMBRAL_MIN_RATIO_BYTES)
+    env_c = {**os.environ, "LC_ALL": "C", "LANG": "C"}
 
     try:
         res = subprocess.run(
@@ -592,6 +619,7 @@ def _validar_listado_archivo_externo(
             text=True,
             timeout=20,
             check=False,
+            env=env_c,
         )
     except Exception as exc:
         return f"No se pudo inspeccionar el archivo antes de extraer ({tipo}): {exc}"
@@ -604,6 +632,20 @@ def _validar_listado_archivo_externo(
     entradas = 0
     total_bytes = 0
 
+    def _comprobar_tam(bytes_add: int) -> str | None:
+        nonlocal total_bytes
+        total_bytes += bytes_add
+        if total_bytes > MAX_BYTES_TOTAL_ZIP:
+            return (
+                f"El tamaño descomprimido supera el límite de "
+                f"{MAX_BYTES_TOTAL_ZIP // (1024 * 1024)} MB."
+            )
+        if tam_comprimido > 0 and total_bytes > limite_ratio:
+            return (
+                f"Posible bomba de compresión detectada (ratio > {MAX_RATIO_COMPRESION}x)."
+            )
+        return None
+
     if tipo in ("7z", "7zz"):
         en_cuerpo = False
         for linea in salida.splitlines():
@@ -613,6 +655,18 @@ def _validar_listado_archivo_externo(
                 continue
             if not en_cuerpo:
                 continue
+            if s.startswith("Symbolic Link =") and s.split("=", 1)[1].strip():
+                return "Enlace simbólico detectado en archivo comprimido; omitido por seguridad."
+            if s.startswith("Hard Link =") and s.split("=", 1)[1].strip():
+                return "Enlace duro detectado en archivo comprimido; omitido por seguridad."
+            if s.startswith("Mode ="):
+                modo_val = s.split("=", 1)[1].strip()
+                if modo_val.startswith("l"):
+                    return "Enlace simbólico (Mode l) detectado en archivo comprimido; omitido por seguridad."
+            if s.startswith("Attributes ="):
+                attr_val = s.split("=", 1)[1].strip()
+                if any(tok.startswith("l") for tok in attr_val.split() if len(tok) >= 10):
+                    return "Enlace simbólico (Attributes) detectado en archivo comprimido; omitido por seguridad."
             if s.startswith("Path = "):
                 ruta_ent = s[7:].strip()
                 if _ruta_archivo_insegura(ruta_ent):
@@ -623,15 +677,21 @@ def _validar_listado_archivo_externo(
             elif s.startswith("Size = "):
                 val = s[7:].strip()
                 if val.isdigit():
-                    total_bytes += int(val)
-                    if total_bytes > MAX_BYTES_TOTAL_ZIP:
-                        return (
-                            f"El tamaño descomprimido supera el límite de "
-                            f"{MAX_BYTES_TOTAL_ZIP // (1024 * 1024)} MB."
-                        )
+                    err_t = _comprobar_tam(int(val))
+                    if err_t:
+                        return err_t
     elif tipo == "unrar":
         for linea in salida.splitlines():
             s = linea.strip()
+            s_low = s.lower()
+            if s_low.startswith("type:") and ("symbolic link" in s_low or "hard link" in s_low):
+                return "Enlace simbólico o duro detectado en archivo RAR; omitido por seguridad."
+            if s_low.startswith("target:"):
+                return "Entrada con destino de enlace (Target:) detectada en RAR; omitida por seguridad."
+            if s_low.startswith("attributes:"):
+                attr_val = s.split(":", 1)[1].strip()
+                if attr_val.lower().startswith("l"):
+                    return "Enlace simbólico (Attributes) detectado en archivo RAR; omitido por seguridad."
             if s.startswith("Name:"):
                 ruta_ent = s[5:].strip()
                 if _ruta_archivo_insegura(ruta_ent):
@@ -642,22 +702,67 @@ def _validar_listado_archivo_externo(
             elif s.startswith("Size:"):
                 val = s[5:].strip()
                 if val.isdigit():
-                    total_bytes += int(val)
-                    if total_bytes > MAX_BYTES_TOTAL_ZIP:
-                        return (
-                            f"El tamaño descomprimido supera el límite de "
-                            f"{MAX_BYTES_TOTAL_ZIP // (1024 * 1024)} MB."
-                        )
-    else:  # tar / bsdtar
+                    err_t = _comprobar_tam(int(val))
+                    if err_t:
+                        return err_t
+    elif tipo in ("tar", "bsdtar"):
+        re_tvf = re.compile(r"^(\S+)\s+\S+\s+\S+\s+(\d+)\s+\S+\s+\S+\s+\S+\s+(.*)$")
         for linea in salida.splitlines():
-            ruta_ent = linea.strip()
-            if not ruta_ent:
+            s = linea.strip()
+            if not s:
                 continue
+            if s[0] in ("l", "h") or " -> " in s or " link to " in s:
+                return f"Enlace simbólico o duro detectado en archivo tar: '{s[:120]}'."
+            m = re_tvf.match(s)
+            if m:
+                tam_ent = int(m.group(2))
+                ruta_ent = m.group(3).strip()
+                err_t = _comprobar_tam(tam_ent)
+                if err_t:
+                    return err_t
+            else:
+                partes = s.split()
+                if len(partes) >= 6:
+                    # Fallback para formato bsdtar/GNU con distinta columna de tamaño
+                    ruta_ent = partes[-1]
+                    for tok in partes:
+                        if tok.isdigit() and int(tok) > 0:
+                            err_t = _comprobar_tam(int(tok))
+                            if err_t:
+                                return err_t
+                            break
+                else:
+                    ruta_ent = s
             if _ruta_archivo_insegura(ruta_ent):
                 return f"Entrada insegura (ruta absoluta o '..') detectada: '{ruta_ent}'."
             entradas += 1
             if entradas > MAX_ZIP_ENTRADAS:
                 return f"El archivo supera el límite de {MAX_ZIP_ENTRADAS} entradas."
+    elif tipo == "unar":
+        # lsar -l muestra tabla con tamaño y nombre al final de cada fila
+        for linea in salida.splitlines():
+            s = linea.strip()
+            if not s or s.startswith(("Archive:", "Flags", "-----", "Index", "(Flags")):
+                continue
+            if " -> " in s or re.search(r"\blink\b", s.lower()):
+                return f"Enlace simbólico o duro detectado en archivo (lsar): '{s[:120]}'."
+            partes = s.split()
+            if len(partes) >= 2:
+                ruta_ent = partes[-1]
+                if _ruta_archivo_insegura(ruta_ent):
+                    return f"Entrada insegura (ruta absoluta o '..') detectada: '{ruta_ent}'."
+                for tok in partes:
+                    if tok.isdigit():
+                        err_t = _comprobar_tam(int(tok))
+                        if err_t:
+                            return err_t
+                        break
+                entradas += 1
+                if entradas > MAX_ZIP_ENTRADAS:
+                    return f"El archivo supera el límite de {MAX_ZIP_ENTRADAS} entradas."
+
+    if entradas == 0:
+        return f"No se pudo verificar ninguna entrada del archivo comprimido con {tipo}; omitido por seguridad."
 
     return None
 
@@ -716,7 +821,7 @@ def _leer_archivo_comprimido_externo(
     with tempfile.TemporaryDirectory(prefix="eval_dam_rar_") as tmp_dir:
         tmp_path = Path(tmp_dir)
         if tipo in ("7z", "7zz"):
-            cmd = [*base_cmd, "-snl", f"-o{tmp_path}", "--", str(ruta_abs)]
+            cmd = [*base_cmd, f"-o{tmp_path}", "--", str(ruta_abs)]
         elif tipo == "unrar":
             cmd = [*base_cmd, "-ol", "--", str(ruta_abs), str(tmp_path) + os.sep]
         elif tipo in ("tar", "bsdtar"):

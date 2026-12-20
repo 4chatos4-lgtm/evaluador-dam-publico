@@ -46,6 +46,7 @@ Sistema local en Python (sin dependencias obligatorias) para descargar, corregir
 | `MOODLE_TOKEN` | `""` (vacío) | Token API REST de Moodle (prioridad sobre `config_moodle.json`) |
 | `MOODLE_PASSWORD` | `""` (vacío) | Contraseña de sesión web Moodle (prioridad sobre `config_moodle.json`) |
 | `EVALUADOR_PERMITIR_SECRETO_B64` | `""` (desactivado) | Opt-in explícito (`1`) para permitir guardar secretos `b64:` sin DPAPI (NO es cifrado) |
+| `EVALUADOR_DRIVE_INCLUIR_ALUMNADO` | `""` (desactivado) | Opt-in explícito (`1`) en `sincronizar_drive.py` para incluir datos de alumnado (LOPDGDD) |
 | `EVALUADOR_DAM_CENTRO` | `"Centro Educativo (FP · DAM)"` | Nombre del centro mostrado en el Panel Central y en las SdA generadas |
 | `EVALUADOR_DAM_DATA_DIR` | `""` (vacío) | Carpeta raíz opcional de datos (`evaluaciones_moodle`, `SdAs_Repaso_Ampliacion`, etc.) |
 | `EVALUADOR_DRIVE_ROOT_ID` | `""` (vacío) | ID de carpeta raíz en Google Drive (alternativa a `drive_root_folder_id` en `config_moodle.json`) |
@@ -69,7 +70,7 @@ ollama ps
 # 3. (Opcional recomendado) Activar el motor PyMuPDF para PDFs con capturas
 python -m pip install pymupdf
 
-# 4. Verificar la instalación con la suite de pruebas (39 tests)
+# 4. Verificar la instalación con la suite de pruebas (43 tests)
 python3 test_evaluador.py
 
 # 5. Configurar la conexión a Moodle (DPAPI en Windows; variables MOODLE_* o opt-in b64 en Linux)
@@ -104,12 +105,13 @@ En Windows dispones también de lanzadores directos (`.bat`), entre ellos `Abrir
   - **Fallback Base64 (`b64:`):** desactivado por defecto (*fail-closed*). Requiere opt-in explícito (`EVALUADOR_PERMITIR_SECRETO_B64=1` o confirmación en `--configurar`). **Base64 es codificación reversible, NO cifrado**; protege `config_moodle.json` con `chmod 0600`.
 - **Exposición en red segura (`panel_web.py`):** escucha por defecto en loopback (`127.0.0.1`/`::1`) y permite direcciones **Tailscale** (`100.64.0.0/10`) con HTTP Basic Auth obligatoria; fuera de loopback/Tailscale se bloquea salvo opt-in explícito `--permitir-http-lan` (emite `RuntimeWarning` por HTTP en claro).
 - **Ollama aislado:** mantén Ollama escuchando en **`127.0.0.1`** o restringido por firewall exclusivamente a la interfaz Tailscale / IP fija del OptiPlex (nunca abierto en `0.0.0.0` a la red del centro).
-- **Defensas ante contenido del alumnado:** delimitadores con *nonce* aleatorio contra *prompt injection* (`ollama_client.py`), validación pre-extracción anti-*zip-slip*/*zip-bomb* en `.zip`/`.rar`/`.7z` (`lector_entregas.py`) y `html.escape` completo + saneamiento de clases CSS en `informes_profesor.py`.
+- **Defensas ante contenido del alumnado:** delimitadores con *nonce* aleatorio contra *prompt injection* (`ollama_client.py`), detección `detectar_posible_inyeccion_prompt()` que fuerza `REVISION_MANUAL` (`evaluador.py`), clamp estricto de `puntuacion_maxima` al peso real de la rúbrica (`ollama_client.py`), validación pre-extracción *fail-closed* anti-*zip-slip*/anti-*symlink/hardlink*/anti-*zip-bomb* (ratio `100x` sobre `10 MB`, `LC_ALL=C`, sin `-snl`) en `.zip`/`.rar`/`.7z`/`tar` (`lector_entregas.py`) y `html.escape` completo + saneamiento de clases CSS en `informes_profesor.py`.
+- **LOPDGDD y retención de datos:** `sincronizar_drive.py` excluye por defecto cualquier dato de alumnado (opt-in explícito con `--incluir-datos-alumnado` o `EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1`) y endurece `evaluador-dam_ultimo.zip` con `_archivo_excluido_backup_codigo()`. Para retención anual se incluye `limpiar_datos.py` (`--dias 365`, `--dry-run` por defecto, borrado solo con `--confirmar`). Consulta `SECURITY.md` para reporte privado y modelo de amenazas.
 - **Exclusiones Git:** las credenciales (`config_moodle.json`), el estado local (`estado_moodle.json`, `.estado_drive_sync.json`), los logs (`*.log`) y todas las entregas, informes PDF/TXT y cuadernos de notas del alumnado están excluidos mediante `.gitignore`.
 - **Auditorías automatizadas:**
   - `.agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial` (enlaces, docstrings/JSDoc/Javadoc, ficheros prohibidos, regla `_auditar_config_json()`, secretos e historial `git log --all`).
   - `.agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial` (análisis estático AST/regex Python, regla `_auditar_config_json()`, permisos `0600`, secretos e historial Git; admite `--estricto-pii`).
-- **CI multiplataforma y GitHub:** el flujo `.github/workflows/ci.yml` ejecuta `gitleaks/gitleaks-action@v2` (historial completo en Linux), `unittest` (39 tests), ambos auditores con `--auditar-historial` y `generar_docs_html.py` en `ubuntu-latest` y `windows-latest` (Python `3.11` y `3.12`). Se recomienda además activar **GitHub Secret Scanning + Push Protection** en la configuración del repositorio.
+- **CI multiplataforma, Dependabot y GitHub:** `.github/workflows/ci.yml` fija todas las acciones por commit SHA-1 (`actions/checkout`, `gitleaks/gitleaks-action`, `actions/setup-python`) y ejecuta Gitleaks (historial completo en Linux), `unittest` (43 tests), ambos auditores con `--auditar-historial` y `generar_docs_html.py` en `ubuntu-latest` y `windows-latest` (Python `3.11` y `3.12`). `.github/dependabot.yml` actualiza semanalmente `github-actions`. Se recomienda activar **GitHub Secret Scanning + Push Protection**, **CodeQL Default setup** y **Branch Protection** en `main` (*Require status checks*: `verificar`).
 
 ## Uso y licencia
 

@@ -944,7 +944,10 @@ def _construir_resultado(
                 if idx < len(rubrica_esperada)
                 else 0.0
             )
-        p_max = _a_float(item.get("puntuacion_maxima"), peso_defecto) or peso_defecto
+        if peso_defecto > 0:
+            p_max = peso_defecto
+        else:
+            p_max = max(0.0, _a_float(item.get("puntuacion_maxima"), 0.0))
         p_obt = _a_float(item.get("puntuacion"), 0.0)
         p_obt = max(0.0, min(p_obt, p_max)) if p_max > 0 else max(0.0, p_obt)
         criterios.append(

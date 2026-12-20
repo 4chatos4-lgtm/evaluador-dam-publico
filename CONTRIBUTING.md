@@ -9,15 +9,23 @@ Gracias por contribuir a mantener y mejorar este proyecto docente.
 
 ## Verificaciones obligatorias antes de hacer commit o push
 
-1. **Ejecutar la suite completa de pruebas (debe terminar 100 % en verde):**
+1. **Ejecutar la suite completa de pruebas (debe terminar 100 % en verde, 43 tests):**
    ```bash
-   python3 test_evaluador.py
+   python3 -m unittest discover -s . -p "test_*.py"
    ```
-2. **Ejecutar el auditor de seguridad, privacidad, enlaces y documentación en código:**
+2. **Ejecutar los auditores de ciberseguridad, privacidad, enlaces, documentación e historial Git:**
    ```bash
-   python3 .agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo
+   python3 .agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial
+   python3 .agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial
    ```
 3. **Revisar `git status`** para confirmar que no entra ningún archivo ignorado ni temporal.
+
+## Integración continua y cadena de suministro
+
+- `.github/workflows/ci.yml` ejecuta `unittest`, `auditar_repo.py`, `auditar_seguridad.py`, `gitleaks/gitleaks-action` y `generar_docs_html.py` en `ubuntu-latest` y `windows-latest` (Python `3.11` y `3.12`).
+- Las acciones de GitHub en `.github/workflows/ci.yml` están fijadas por **commit SHA-1 completo** y se actualizan semanalmente mediante **Dependabot** (`.github/dependabot.yml`, ecosistema `github-actions`).
+- En la configuración del repositorio en GitHub se recomienda activar **Secret Scanning + Push Protection**, **CodeQL Default setup** y **Branch Protection** sobre `main` exigiendo el check de estado `verificar`.
+- Para reportar vulnerabilidades de forma privada o consultar el modelo de amenazas docente, revisa `SECURITY.md`.
 
 ## Convenciones de documentación en el código
 

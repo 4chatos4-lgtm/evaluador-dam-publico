@@ -7,6 +7,7 @@ Nunca sube credenciales (`config_moodle.json`, `estado_moodle.json`, logs ni cac
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -15,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import zipfile
 from pathlib import Path
 
@@ -71,6 +73,134 @@ NOMBRES_SUBIR = {
     "retroalimentacion_moodle.zip",
     "calificaciones_moodle_relleno.csv",
 }
+
+DIRS_EXCLUIDOS_BACKUP_CODIGO = frozenset({
+    "__pycache__",
+    ".git",
+    ".venv",
+    "venv",
+    ".agents",
+    ".pytest_cache",
+    ".mypy_cache",
+    "evaluaciones_moodle",
+    "informes_evaluacion",
+    "SdAs_Repaso_Ampliacion",
+})
+
+NOMBRES_EXCLUIDOS_BACKUP_CODIGO = frozenset({
+    "config_moodle.json",
+    "estado_moodle.json",
+    ".estado_drive_sync.json",
+    "moodle_auto.log",
+    "ejecutar_tarea_programada.bat",
+    "credentials.json",
+    "token.json",
+    "id_rsa",
+    "id_ed25519",
+    ".env",
+    "retroalimentacion_moodle.zip",
+    "calificaciones_moodle_relleno.csv",
+})
+
+EXTENSIONES_EXCLUIDAS_BACKUP_CODIGO = frozenset({
+    ".pem",
+    ".key",
+    ".p12",
+    ".pfx",
+    ".jks",
+    ".kdbx",
+    ".log",
+    ".bak",
+    ".tmp",
+    ".lock",
+    ".pyc",
+    ".pyo",
+})
+
+CLAVES_CONFIG_SENSIBLES = frozenset({
+    "token",
+    "token_protegido",
+    "password",
+    "password_cifrada",
+    "password_protegida",
+    "password_b64",
+    "usuario",
+    "wol_mac",
+    "drive_root_folder_id",
+})
+
+HOSTS_MOODLE_EJEMPLO = frozenset({
+    "moodle.ejemplo.es",
+    "moodle.ejemplo.com",
+    "moodle.example.com",
+    "ejemplo.es",
+    "ejemplo.com",
+    "example.com",
+    "localhost",
+    "127.0.0.1",
+})
+
+
+def _archivo_excluido_backup_codigo(rel: Path, ruta_abs: Path) -> bool:
+    """Determina si un archivo debe excluirse del ZIP de copia de seguridad de código.
+
+    Excluye caches, metadatos Git/entornos, credenciales, claves, logs, datos
+    reales de alumnado y cualquier ``config_*.json`` que no sea ejemplo y
+    contenga secretos o parámetros de despliegue real.
+
+    Args:
+        rel: Ruta relativa respecto a la raíz del código fuente.
+        ruta_abs: Ruta absoluta del archivo en disco.
+
+    Returns:
+        ``True`` si el archivo debe omitirse del backup, ``False`` en caso contrario.
+    """
+    if any(part in DIRS_EXCLUIDOS_BACKUP_CODIGO for part in rel.parts[:-1]):
+        return True
+    if any(part in DIRS_EXCLUIDOS_BACKUP_CODIGO for part in rel.parts):
+        return True
+
+    nombre = rel.name
+    nombre_low = nombre.lower()
+    if nombre in NOMBRES_EXCLUIDOS_BACKUP_CODIGO or nombre_low in NOMBRES_EXCLUIDOS_BACKUP_CODIGO:
+        return True
+    if nombre_low.startswith(".env."):
+        return True
+    if rel.suffix.lower() in EXTENSIONES_EXCLUIDAS_BACKUP_CODIGO:
+        return True
+    if nombre_low.endswith(("_evaluacion.pdf", "_retroalimentacion.txt")):
+        return True
+    if nombre_low.startswith("cuaderno_lomloe_") and nombre_low.endswith(".csv"):
+        return True
+
+    if (
+        nombre_low.startswith("config_")
+        and nombre_low.endswith(".json")
+        and not nombre_low.endswith(".ejemplo.json")
+        and nombre_low != "config_ejemplo.json"
+    ):
+        try:
+            datos = json.loads(ruta_abs.read_text(encoding="utf-8", errors="replace"))
+        except Exception:
+            return True
+        if isinstance(datos, dict):
+            for clave in CLAVES_CONFIG_SENSIBLES:
+                if clave in datos:
+                    val = datos[clave]
+                    if isinstance(val, str) and val.strip():
+                        return True
+                    if val not in (None, "", False, [], {}):
+                        return True
+            moodle_url = str(datos.get("moodle_url", "") or "").strip()
+            if moodle_url:
+                host = (urllib.parse.urlparse(moodle_url).hostname or "").lower()
+                if (
+                    host
+                    and host not in HOSTS_MOODLE_EJEMPLO
+                    and not host.endswith((".ejemplo.es", ".ejemplo.com", ".example.com"))
+                ):
+                    return True
+    return False
 
 
 def _sha256(path: Path) -> str:
@@ -210,8 +340,35 @@ def sincronizar_archivo(
     estado[clave_estado] = digest
 
 
-def main() -> int:
-    if not ROOT_FOLDER_ID or not INFORMES_FOLDER_ID:
+def main(argv: list[str] | None = None) -> int:
+    """Ejecuta la sincronización incremental con Google Drive.
+
+    Por defecto solo sube materiales genéricos (SdAs) y el backup de código
+    fuente limpio; para subir informes/cuadernos con datos de alumnado exige
+    opt-in explícito (``--incluir-datos-alumnado`` o
+    ``EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1``).
+
+    Args:
+        argv: Lista opcional de argumentos CLI.
+
+    Returns:
+        ``0`` si no hubo errores, ``1`` en caso contrario.
+    """
+    parser = argparse.ArgumentParser(
+        description="Sincroniza copias de seguridad (y opcionalmente informes) con Google Drive."
+    )
+    parser.add_argument(
+        "--incluir-datos-alumnado",
+        action="store_true",
+        help="Opt-in LOPDGDD para incluir informes y cuadernos con datos de alumnado.",
+    )
+    args = parser.parse_args(argv)
+    incluir_alumnado = bool(
+        args.incluir_datos_alumnado
+        or os.environ.get("EVALUADOR_DRIVE_INCLUIR_ALUMNADO") == "1"
+    )
+
+    if not ROOT_FOLDER_ID or (incluir_alumnado and not INFORMES_FOLDER_ID):
         print(
             "[ERROR] Faltan los IDs de carpeta de Google Drive.\n"
             "Define EVALUADOR_DRIVE_ROOT_ID y EVALUADOR_DRIVE_INFORMES_ID en el entorno, o añade "
@@ -220,6 +377,21 @@ def main() -> int:
             flush=True,
         )
         return 1
+
+    if incluir_alumnado:
+        print(
+            "[AVISO LOPDGDD] Subida de datos de alumnado ACTIVADA. Verifica que la cuenta "
+            "destino de Google Drive sea institucional/autorizada y cuente con acuerdo de "
+            "encargado de tratamiento conforme al RGPD/LOPDGDD.",
+            flush=True,
+        )
+    else:
+        print(
+            "[AVISO LOPDGDD] Los datos de alumnado NO se subirán a Google Drive por defecto. "
+            "Usa --incluir-datos-alumnado (o EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1) para "
+            "incluir informes y cuadernos.",
+            flush=True,
+        )
 
     estado = cargar_estado()
     contadores = {"nuevos": 0, "actualizados": 0, "omitidos": 0, "errores": 0}
@@ -233,44 +405,45 @@ def main() -> int:
             errores.append(f"{clave}: {exc}")
             print(f"  [ERR] {clave}: {exc}", file=sys.stderr, flush=True)
 
-    # 1. Informes navegables de Moodle por Modulo/Tarea + Cuadernos LOMLOE
-    mod_folders = listar_carpeta(INFORMES_FOLDER_ID)
-    if MOODLE_ROOT.is_dir():
-        for mod_dir in sorted(p for p in MOODLE_ROOT.iterdir() if p.is_dir() and not p.name.startswith(".")):
-            mod_id = asegurar_carpeta(mod_dir.name, INFORMES_FOLDER_ID, mod_folders)
-            mod_children = listar_carpeta(mod_id)
+    # 1. Informes navegables de Moodle por Modulo/Tarea + Cuadernos LOMLOE (solo con opt-in)
+    if incluir_alumnado:
+        mod_folders = listar_carpeta(INFORMES_FOLDER_ID)
+        if MOODLE_ROOT.is_dir():
+            for mod_dir in sorted(p for p in MOODLE_ROOT.iterdir() if p.is_dir() and not p.name.startswith(".")):
+                mod_id = asegurar_carpeta(mod_dir.name, INFORMES_FOLDER_ID, mod_folders)
+                mod_children = listar_carpeta(mod_id)
 
-            # Cuaderno LOMLOE del modulo
-            for cuad in sorted(mod_dir.glob("cuaderno_LOMLOE_*.csv")):
-                safe_sync(cuad, f"moodle/{mod_dir.name}/{cuad.name}", mod_id, mod_children)
+                # Cuaderno LOMLOE del modulo
+                for cuad in sorted(mod_dir.glob("cuaderno_LOMLOE_*.csv")):
+                    safe_sync(cuad, f"moodle/{mod_dir.name}/{cuad.name}", mod_id, mod_children)
 
-            # Tareas dentro del modulo
-            for tarea_dir in sorted(p for p in mod_dir.iterdir() if p.is_dir() and not p.name.startswith(".")):
-                inf_dir = tarea_dir / "informes_evaluacion"
-                if not inf_dir.is_dir():
-                    continue
-                archivos = [
-                    f
-                    for f in sorted(inf_dir.iterdir())
-                    if f.is_file()
-                    and (f.name in NOMBRES_SUBIR or f.name.endswith(EXTENSIONES_SUBIR))
-                ]
-                if not archivos:
-                    continue
-                tarea_id = asegurar_carpeta(tarea_dir.name, mod_id, mod_children)
-                tarea_children = listar_carpeta(tarea_id)
-                for f in archivos:
-                    safe_sync(f, f"moodle/{mod_dir.name}/{tarea_dir.name}/{f.name}", tarea_id, tarea_children)
+                # Tareas dentro del modulo
+                for tarea_dir in sorted(p for p in mod_dir.iterdir() if p.is_dir() and not p.name.startswith(".")):
+                    inf_dir = tarea_dir / "informes_evaluacion"
+                    if not inf_dir.is_dir():
+                        continue
+                    archivos = [
+                        f
+                        for f in sorted(inf_dir.iterdir())
+                        if f.is_file()
+                        and (f.name in NOMBRES_SUBIR or f.name.endswith(EXTENSIONES_SUBIR))
+                    ]
+                    if not archivos:
+                        continue
+                    tarea_id = asegurar_carpeta(tarea_dir.name, mod_id, mod_children)
+                    tarea_children = listar_carpeta(tarea_id)
+                    for f in archivos:
+                        safe_sync(f, f"moodle/{mod_dir.name}/{tarea_dir.name}/{f.name}", tarea_id, tarea_children)
 
-    # 2. Carpeta adicional opcional de informes locales (EVALUADOR_EXTRA_INFORMES_DIR)
-    if EXTRA_INF is not None and EXTRA_INF.is_dir():
-        extra_root_id = asegurar_carpeta("Locales", INFORMES_FOLDER_ID, mod_folders)
-        extra_root_children = listar_carpeta(extra_root_id)
-        extra_id = asegurar_carpeta(EXTRA_INF.parent.name or EXTRA_INF.name, extra_root_id, extra_root_children)
-        extra_children = listar_carpeta(extra_id)
-        for f in sorted(EXTRA_INF.iterdir()):
-            if f.is_file() and (f.name in NOMBRES_SUBIR or f.name.endswith(EXTENSIONES_SUBIR)):
-                safe_sync(f, f"extra/{EXTRA_INF.parent.name}/{f.name}", extra_id, extra_children)
+        # 2. Carpeta adicional opcional de informes locales (EVALUADOR_EXTRA_INFORMES_DIR, solo con opt-in)
+        if EXTRA_INF is not None and EXTRA_INF.is_dir():
+            extra_root_id = asegurar_carpeta("Locales", INFORMES_FOLDER_ID, mod_folders)
+            extra_root_children = listar_carpeta(extra_root_id)
+            extra_id = asegurar_carpeta(EXTRA_INF.parent.name or EXTRA_INF.name, extra_root_id, extra_root_children)
+            extra_children = listar_carpeta(extra_id)
+            for f in sorted(EXTRA_INF.iterdir()):
+                if f.is_file() and (f.name in NOMBRES_SUBIR or f.name.endswith(EXTENSIONES_SUBIR)):
+                    safe_sync(f, f"extra/{EXTRA_INF.parent.name}/{f.name}", extra_id, extra_children)
 
     # 3. Backups ZIP consolidados y SdAs en la raiz Evaluador_DAM_2026-2027
     root_children = listar_carpeta(ROOT_FOLDER_ID)
@@ -290,22 +463,20 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
 
-        # 3a. Backup de codigo fuente (sin credenciales ni caches)
+        # 3a. Backup de codigo fuente (exclusiones estrictas de secretos y datos de alumnado)
         zip_code = tmp_path / "evaluador-dam_ultimo.zip"
         with zipfile.ZipFile(zip_code, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for f in sorted(SRC_CODE.rglob("*")):
                 if not f.is_file():
                     continue
                 rel = f.relative_to(SRC_CODE)
-                if any(part in ("__pycache__", ".git", ".venv") for part in rel.parts):
-                    continue
-                if f.name in ("config_moodle.json", "estado_moodle.json", "moodle_auto.log", ".estado_drive_sync.json"):
+                if _archivo_excluido_backup_codigo(rel, f):
                     continue
                 zf.write(f, arcname=str(rel))
         safe_sync(zip_code, "backup/evaluador-dam_ultimo.zip", ROOT_FOLDER_ID, root_children)
 
-        # 3b. Backup de informes y cuadernos Moodle (sin zips de entregas pesados)
-        if MOODLE_ROOT.is_dir():
+        # 3b. Backup de informes y cuadernos Moodle (solo con opt-in LOPDGDD)
+        if incluir_alumnado and MOODLE_ROOT.is_dir():
             zip_inf = tmp_path / "evaluaciones_moodle_informes_ultimo.zip"
             with zipfile.ZipFile(zip_inf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
                 for f in sorted(MOODLE_ROOT.rglob("*")):

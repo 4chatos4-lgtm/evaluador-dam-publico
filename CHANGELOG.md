@@ -2,6 +2,21 @@
 
 Todas las novedades relevantes de este proyecto se documentan siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.2.2] - 2026-12-20
+
+### Seguridad
+- **Opt-in LOPDGDD y exclusiones estrictas en `sincronizar_drive.py`:** añadidos `--incluir-datos-alumnado` y `EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1` (desactivados por defecto). Sin opt-in se omiten los bloques 1 (informes y cuadernos LOMLOE de Moodle), 2 (informes locales/`Mortadelo_y_filemon`) y 3b (`evaluaciones_moodle_informes_ultimo.zip`) con aviso LOPDGDD; con opt-in recuerda verificar el acuerdo de encargado de tratamiento / cuenta institucional. Nuevo helper `_archivo_excluido_backup_codigo()` para excluir cachés, entornos, `.agents`, secretos, claves/certificados, datos de alumnado y cualquier `config_*.json` sensible al crear `evaluador-dam_ultimo.zip`.
+- **Pre-validación *fail-closed*, ratio `100x` y bloqueo de enlaces en `lector_entregas.py`:** añadidas `MAX_RATIO_COMPRESION = 100` y `UMBRAL_MIN_RATIO_BYTES = 10 * 1024 * 1024` aplicadas tanto en `_leer_zip()` como en `_validar_listado_archivo_externo()` (`LC_ALL=C`/`LANG=C`, `lsar -l --` para `unar`, error explícito si no se puede verificar o si `entradas == 0`). Rechaza symlinks y hardlinks en `7z`/`7zz`, `unrar` y `tar`/`bsdtar -tvf`, y retira `-snl` en la extracción `7z`/`7zz`.
+- **Clamp estricto de rúbrica (`ollama_client.py`):** en `_construir_resultado()`, cuando `peso_defecto > 0` se impone `p_max = peso_defecto` (ignorando `puntuacion_maxima` alucinada por el modelo), con `p_obt` acotado a `[0.0, p_max]` y `calificacion_final` en `[0.0, nota_maxima]`.
+- **Detección de *prompt injection* (`evaluador.py`):** añadido `detectar_posible_inyeccion_prompt(texto)`; si hay coincidencia en la entrega o si `aspectos_a_mejorar` menciona intento de inyección/manipulación, fuerza `estado_revision = "REVISION_MANUAL"` y registra el motivo en `motivo_revision`.
+- **Acciones de CI fijadas por commit SHA-1 (`.github/workflows/ci.yml`):** `actions/checkout` (`# v4`), `gitleaks/gitleaks-action` (`# v2`) y `actions/setup-python` (`# v5`) fijados a su commit SHA-1 completo.
+
+### Añadido
+- **Política de seguridad (`SECURITY.md`):** versiones soportadas (`1.2.x`), reporte privado de vulnerabilidades y modelo de amenazas docente.
+- **Retención y limpieza de datos (`limpiar_datos.py`):** localiza datos de alumnado antiguos (`evaluaciones_moodle/`, `informes_evaluacion/`, `cuaderno_LOMLOE_*.csv`) con `--raiz`, `--dias` (por defecto `365`), modo seguro `--dry-run` por defecto y borrado definitivo únicamente con `--confirmar` (nunca toca código fuente ni `config_moodle.json`).
+- **Dependabot (`.github/dependabot.yml`):** actualización semanal automática del ecosistema `github-actions`.
+- **Pruebas de seguridad `v1.2.2` (`test_evaluador.py`):** ampliada la suite de 39 a **43 pruebas** (`test_v122_sincronizar_drive_exclusiones_y_opt_in`, `test_v122_lector_fail_closed_symlinks_y_ratio`, `test_v122_clamp_rubrica_e_inyeccion_prompt` y `test_v122_limpiar_datos_y_metadatos_pdf`), ajustando 2 comprobaciones existentes al clamp estricto de rúbrica.
+
 ## [1.2.1] - 2026-12-20
 
 ### Seguridad

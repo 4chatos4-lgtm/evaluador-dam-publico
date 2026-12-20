@@ -63,6 +63,18 @@ python smoke_test_ollama.py --solo-verificar
 # Comprobar conectividad, modelo activo y velocidad real en Ollama (sin tocar datos)
 python smoke_test_ollama.py
 
+# Simular limpieza LOPDGDD de datos de alumnado con más de 365 días (no borra nada)
+python3 limpiar_datos.py --raiz /ruta/al/proyecto --dias 365 --dry-run
+
+# Ejecutar el borrado definitivo de los elementos expirados (revisar antes el --dry-run)
+python3 limpiar_datos.py --raiz /ruta/al/proyecto --dias 365 --confirmar
+
+# Copia a Google Drive (por defecto SIN datos de alumnado; solo SdAs genéricas y código filtrado)
+python3 sincronizar_drive.py
+
+# Incluir datos de alumnado en Drive (opt-in explícito LOPDGDD; también EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1)
+python3 sincronizar_drive.py --incluir-datos-alumnado
+
 # Regenerar la documentación técnica navegable en HTML (docs/html/index.html)
 python generar_docs_html.py
 
@@ -88,4 +100,4 @@ python preparar_practica.py --modulo di --enunciado practica_ui.pdf
 | `429 Too Many Requests` en el panel remoto | 5 intentos fallidos de HTTP Basic Auth en menos de 60 s desde la misma IP | Espera los segundos indicados en la cabecera `Retry-After` y vuelve a iniciar sesión con las credenciales correctas |
 | `RuntimeError` por DPAPI al guardar credenciales | En Linux/macOS no existe DPAPI y Base64 no tiene opt-in | Usa `MOODLE_TOKEN` / `MOODLE_PASSWORD` en entorno (recomendado) o activa `EVALUADOR_PERMITIR_SECRETO_B64=1` solo con `chmod 0600` |
 
-> Para consultar todas las guías y la referencia de API Python/JSDoc/Javadoc con buscador offline, abre [docs/html/index.html](html/index.html).
+> Para consultar todas las guías y la referencia de API Python/JSDoc/Javadoc con buscador offline, abre [docs/html/index.html](html/index.html). Para la política de seguridad y reporte privado, consulta `SECURITY.md`.
