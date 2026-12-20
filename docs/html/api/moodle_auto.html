@@ -40,14 +40,14 @@ Modos de uso:
   python moodle_auto.py --solo-descargar     # Solo descargar y organizar por Módulo/Tarea
   python moodle_auto.py                      # Descargar vencidas + evaluar + ZIP Moodle</pre>
 <h2>Clases</h2>
-<div class="symbol-card" id="class-MoodleAPIError"><div class="symbol-sig">class MoodleAPIError</div><p class="symbol-doc">Error devuelto por el servidor o servicio web de Moodle.</p><div class="meta-line">moodle_auto.py:63</div>
+<div class="symbol-card" id="class-MoodleAPIError"><div class="symbol-sig">class MoodleAPIError</div><p class="symbol-doc">Error devuelto por el servidor o servicio web de Moodle.</p><div class="meta-line">moodle_auto.py:79</div>
 </div>
 <div class="symbol-card" id="class-MoodleWebClient"><div class="symbol-sig">class MoodleWebClient</div><p class="symbol-doc">Cliente de sesión web directa para Moodle (NO requiere servicios web ni tokens API).
 
 Inicia sesión exactamente igual que un navegador (cookie MoodleSession + logintoken),
 lista tus cursos, lee las tareas y sus fechas de entrega desde /mod/assign/index.php,
 y descarga directamente el ZIP oficial de entregas (action=downloadall) y la Hoja de
-calificaciones CSV (action=downloadgradingworksheet).</p><div class="meta-line">moodle_auto.py:416</div>
+calificaciones CSV (action=downloadgradingworksheet).</p><div class="meta-line">moodle_auto.py:432</div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="MoodleWebClient-iniciar_sesion"><div class="symbol-sig">def iniciar_sesion(self) -&gt; None</div><p class="symbol-doc">Sin descripción.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="MoodleWebClient-listar_cursos"><div class="symbol-sig">def listar_cursos(self) -&gt; list[dict[str, Any]]</div><p class="symbol-doc">Obtiene los cursos del usuario vía AJAX interno de Moodle o HTML de /my/courses.php.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="MoodleWebClient-tareas_de_curso"><div class="symbol-sig">def tareas_de_curso(self, course_id: int) -&gt; list[dict[str, Any]]</div><p class="symbol-doc">Lee todas las tareas de un curso desde /mod/assign/index.php?id=&lt;course_id&gt;.</p></div>
@@ -56,7 +56,7 @@ calificaciones CSV (action=downloadgradingworksheet).</p><div class="meta-line">
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="MoodleWebClient-descargar_zip_entregas"><div class="symbol-sig">def descargar_zip_entregas(self, cmid: int, destino_zip: Path) -&gt; bool</div><p class="symbol-doc">Descarga el ZIP oficial &#x27;Descargar todas las entregas&#x27; de Moodle.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="MoodleWebClient-descargar_hoja_calificaciones"><div class="symbol-sig">def descargar_hoja_calificaciones(self, cmid: int, destino_csv: Path) -&gt; bool</div><p class="symbol-doc">Intenta descargar la Hoja de calificaciones CSV oficial de Moodle (si está habilitada).</p></div>
 </div>
-<div class="symbol-card" id="class-MoodleClient"><div class="symbol-sig">class MoodleClient</div><p class="symbol-doc">Cliente minimalista para la API REST oficial de Moodle (stdlib).</p><div class="meta-line">moodle_auto.py:755</div>
+<div class="symbol-card" id="class-MoodleClient"><div class="symbol-sig">class MoodleClient</div><p class="symbol-doc">Cliente minimalista para la API REST oficial de Moodle (stdlib).</p><div class="meta-line">moodle_auto.py:771</div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="MoodleClient-obtener_token"><div class="symbol-sig">def obtener_token(moodle_url: str, username: str, password: str, service: str=&#x27;moodle_mobile_webservice&#x27;, timeout: int=30, verificar_ssl: bool=True) -&gt; str</div><p class="symbol-doc">Obtiene un token oficial de Moodle sin almacenar la contraseña.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="MoodleClient-llamar"><div class="symbol-sig">def llamar(self, wsfunction: str, **params: Any) -&gt; Any</div><p class="symbol-doc">Sin descripción.</p></div>
 <div style="margin-top:10px;padding-left:12px;border-left:3px solid #cbd5e1;" id="MoodleClient-site_info"><div class="symbol-sig">def site_info(self) -&gt; dict[str, Any]</div><p class="symbol-doc">Sin descripción.</p></div>
@@ -74,26 +74,26 @@ Args:
     contenido_html: Código HTML de enunciado o texto en línea.
 
 Returns:
-    Texto plano normalizado sin etiquetas HTML.</p><div class="meta-line">moodle_auto.py:110</div></div>
-<div class="symbol-card" id="fn-normalizar_url_moodle"><div class="symbol-sig">def normalizar_url_moodle(url: str) -&gt; str</div><p class="symbol-doc">Normaliza cualquier página interna de Moodle a su URL raíz (p. ej. .../moodle).</p><div class="meta-line">moodle_auto.py:166</div></div>
-<div class="symbol-card" id="fn-parsear_fecha_moodle"><div class="symbol-sig">def parsear_fecha_moodle(texto: str) -&gt; int</div><p class="symbol-doc">Convierte una fecha de entrega HTML de Moodle (ES/EN/ISO) a timestamp Unix (0 si no hay).</p><div class="meta-line">moodle_auto.py:335</div></div>
+    Texto plano normalizado sin etiquetas HTML.</p><div class="meta-line">moodle_auto.py:126</div></div>
+<div class="symbol-card" id="fn-normalizar_url_moodle"><div class="symbol-sig">def normalizar_url_moodle(url: str) -&gt; str</div><p class="symbol-doc">Normaliza cualquier página interna de Moodle a su URL raíz (p. ej. .../moodle).</p><div class="meta-line">moodle_auto.py:182</div></div>
+<div class="symbol-card" id="fn-parsear_fecha_moodle"><div class="symbol-sig">def parsear_fecha_moodle(texto: str) -&gt; int</div><p class="symbol-doc">Convierte una fecha de entrega HTML de Moodle (ES/EN/ISO) a timestamp Unix (0 si no hay).</p><div class="meta-line">moodle_auto.py:351</div></div>
 <div class="symbol-card" id="fn-cargar_estado"><div class="symbol-sig">def cargar_estado(ruta_estado: Path) -&gt; dict[str, Any]</div><p class="symbol-doc">Carga el registro incremental de tareas procesadas desde ``estado_moodle.json``.
 
 Args:
     ruta_estado: Ruta al archivo JSON de estado.
 
 Returns:
-    Diccionario con la clave ``tareas`` (vacío si el archivo no existe o falla).</p><div class="meta-line">moodle_auto.py:889</div></div>
+    Diccionario con la clave ``tareas`` (vacío si el archivo no existe o falla).</p><div class="meta-line">moodle_auto.py:905</div></div>
 <div class="symbol-card" id="fn-guardar_estado"><div class="symbol-sig">def guardar_estado(ruta_estado: Path, estado: dict[str, Any]) -&gt; None</div><p class="symbol-doc">Guarda de forma atómica el estado de sincronización de tareas de Moodle.
 
 Args:
     ruta_estado: Ruta de destino de ``estado_moodle.json``.
-    estado: Diccionario de estado a persistir.</p><div class="meta-line">moodle_auto.py:906</div></div>
-<div class="symbol-card" id="fn-construir_enunciado_tarea"><div class="symbol-sig">def construir_enunciado_tarea(cliente: MoodleClient, tarea: dict[str, Any], modulo_nombre: str, carpeta_tarea: Path) -&gt; Path</div><p class="symbol-doc">Crea enunciado.md combinando la descripción de Moodle y los PDFs/DOCX adjuntos.</p><div class="meta-line">moodle_auto.py:1084</div></div>
-<div class="symbol-card" id="fn-descargar_entregas_tarea"><div class="symbol-sig">def descargar_entregas_tarea(cliente: MoodleClient, tarea: dict[str, Any], usuarios: dict[int, dict[str, Any]], entregas: list[dict[str, Any]], carpeta_entregas: Path) -&gt; tuple[int, dict[str, int]]</div><p class="symbol-doc">Descarga entregas enviadas en subcarpetas compatibles con el ZIP de Moodle.</p><div class="meta-line">moodle_auto.py:1133</div></div>
-<div class="symbol-card" id="fn-sincronizar_y_evaluar"><div class="symbol-sig">def sincronizar_y_evaluar(cfg: dict[str, Any], ruta_estado: Path, ahora_ts: int | None=None, listar_pendientes: bool=False, solo_descargar: bool=False, forzar: bool=False, incluir_antiguas: bool=False, filtro_curso: int | None=None, filtro_tarea: int | None=None, log_fh: IO[str] | None=None, perfil: str | None=None) -&gt; dict[str, Any]</div><p class="symbol-doc">Ejecuta un ciclo completo de revisión de plazos, descarga y evaluación.</p><div class="meta-line">moodle_auto.py:1491</div></div>
-<div class="symbol-card" id="fn-asistente_configuracion"><div class="symbol-sig">def asistente_configuracion(ruta_cfg: Path) -&gt; int</div><p class="symbol-doc">Asistente interactivo para conectar con tu Moodle y mapear los 7 módulos DAM.</p><div class="meta-line">moodle_auto.py:1799</div></div>
-<div class="symbol-card" id="fn-main"><div class="symbol-sig">def main() -&gt; int</div><p class="symbol-doc">Sin descripción.</p><div class="meta-line">moodle_auto.py:1902</div></div>
+    estado: Diccionario de estado a persistir.</p><div class="meta-line">moodle_auto.py:922</div></div>
+<div class="symbol-card" id="fn-construir_enunciado_tarea"><div class="symbol-sig">def construir_enunciado_tarea(cliente: MoodleClient, tarea: dict[str, Any], modulo_nombre: str, carpeta_tarea: Path) -&gt; Path</div><p class="symbol-doc">Crea enunciado.md combinando la descripción de Moodle y los PDFs/DOCX adjuntos.</p><div class="meta-line">moodle_auto.py:1100</div></div>
+<div class="symbol-card" id="fn-descargar_entregas_tarea"><div class="symbol-sig">def descargar_entregas_tarea(cliente: MoodleClient, tarea: dict[str, Any], usuarios: dict[int, dict[str, Any]], entregas: list[dict[str, Any]], carpeta_entregas: Path) -&gt; tuple[int, dict[str, int]]</div><p class="symbol-doc">Descarga entregas enviadas en subcarpetas compatibles con el ZIP de Moodle.</p><div class="meta-line">moodle_auto.py:1149</div></div>
+<div class="symbol-card" id="fn-sincronizar_y_evaluar"><div class="symbol-sig">def sincronizar_y_evaluar(cfg: dict[str, Any], ruta_estado: Path, ahora_ts: int | None=None, listar_pendientes: bool=False, solo_descargar: bool=False, forzar: bool=False, incluir_antiguas: bool=False, filtro_curso: int | None=None, filtro_tarea: int | None=None, log_fh: IO[str] | None=None, perfil: str | None=None) -&gt; dict[str, Any]</div><p class="symbol-doc">Ejecuta un ciclo completo de revisión de plazos, descarga y evaluación.</p><div class="meta-line">moodle_auto.py:1507</div></div>
+<div class="symbol-card" id="fn-asistente_configuracion"><div class="symbol-sig">def asistente_configuracion(ruta_cfg: Path) -&gt; int</div><p class="symbol-doc">Asistente interactivo para conectar con tu Moodle y mapear los 7 módulos DAM.</p><div class="meta-line">moodle_auto.py:1815</div></div>
+<div class="symbol-card" id="fn-main"><div class="symbol-sig">def main() -&gt; int</div><p class="symbol-doc">Sin descripción.</p><div class="meta-line">moodle_auto.py:1918</div></div>
     </article>
   </main>
 </div>

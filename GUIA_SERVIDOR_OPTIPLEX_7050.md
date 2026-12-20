@@ -102,7 +102,9 @@ Arquitectura:
    # Cada noche a las 23:00: carga el EnvironmentFile 0600, comprueba Moodle y despierta PC-GPU por WoL si hay pendientes
    0 23 * * * set -a; . /etc/evaluador-dam-panel.env; set +a; /usr/bin/python3 /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.py --log /home/profesor/evaluador-dam-datos/evaluador-dam/moodle_auto.log
    ```
-   *(Para abrir el panel puntualmente en local dentro del 7050 sin `systemd`, puedes ejecutar `./abrir_panel_dam.sh`.)*
+   *(Para abrir el panel puntualmente en local dentro del 7050 sin `systemd`, puedes ejecutar `./abrir_panel_dam.sh`. El archivo `moodle_auto.log` se rota automáticamente a `moodle_auto.log.1` al alcanzar 5 MB.)*
+
+   > **Copia en Google Drive (`sincronizar_drive.py`):** por defecto **no** sube informes ni cuadernos de alumnado (puedes simular qué subiría con `python3 sincronizar_drive.py --dry-run` o forzar solo código con `--solo-codigo`). Para incluirlos se requiere opt-in explícito (`EVALUADOR_DRIVE_BACKUP_ALUMNADO=1`, alias compatible `EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1`, o `--incluir-datos-alumnado`). Esos archivos contienen datos personales (nombres, notas y cuadernos LOMLOE) y Google Drive actúa como encargado de tratamiento externo: el docente/centro debe disponer de base jurídica y cuenta institucional autorizada, y se recomienda cifrar previamente el archivo de respaldo (ZIP con contraseña fuerte o AES-GCM).
 
 ---
 

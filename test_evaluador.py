@@ -3545,10 +3545,188 @@ class EvaluadorTests(unittest.TestCase):
                 avisos=[],
             )
             raw_pdf = pdf_out.read_bytes()
-            self.assertNotIn(b"/Author", raw_pdf)
-            self.assertNotIn(b"/Producer", raw_pdf)
+            self.assertIn(b"/Author ()", raw_pdf)
+            self.assertIn(b"/Creator (Evaluador DAM)", raw_pdf)
+            self.assertIn(b"/Producer (Evaluador DAM)", raw_pdf)
+            self.assertIn(b"/Info ", raw_pdf)
             for ruta_proh in (b"Users", b"home", b"/mnt/c"):
                 self.assertNotIn(ruta_proh, raw_pdf)
+
+    def test_v122_delta_drive_paridad_dry_run_solo_codigo_y_zip(self) -> None:
+        import contextlib
+        import importlib.util
+        import io
+        from unittest.mock import patch
+        import sincronizar_drive
+
+        # 1) Paridad de exclusiones con auditar_repo.py
+        aud_path = BASE_DIR / ".agents" / "skills" / "publicar-github-docs" / "scripts" / "auditar_repo.py"
+        spec = importlib.util.spec_from_file_location("auditar_repo_mod", aud_path)
+        assert spec is not None and spec.loader is not None
+        aud_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(aud_mod)
+
+        for nom in aud_mod.NOMBRES_PROHIBIDOS:
+            self.assertTrue(
+                sincronizar_drive._esta_excluido(Path(nom)),
+                msg=f"Falta en sincronizar_drive.NOMBRES_EXCLUIDOS_BACKUP_CODIGO: {nom}",
+            )
+        for ext in aud_mod.EXTENSIONES_PROHIBIDAS:
+            self.assertTrue(
+                sincronizar_drive._esta_excluido(Path(f"secreto{ext}")),
+                msg=f"Falta en sincronizar_drive.EXTENSIONES_EXCLUIDAS_BACKUP_CODIGO: {ext}",
+            )
+        self.assertTrue(sincronizar_drive._esta_excluido(Path("programaciones_dam.json")))
+
+        extra_attr = "MORTADELO_INF" if hasattr(sincronizar_drive, "MORTADELO_INF") else "EXTRA_INF"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            code_dir = root / "src"
+            code_dir.mkdir()
+            (code_dir / "ok.py").write_text("# codigo limpio\n", encoding="utf-8")
+            (code_dir / "config_moodle.json").write_text("{}", encoding="utf-8")
+            (code_dir / ".env").write_text("SECRET=1\n", encoding="utf-8")
+            (code_dir / "secreto.pem").write_text("pem\n", encoding="utf-8")
+            (code_dir / "programaciones_dam.json").write_text("{}", encoding="utf-8")
+            (code_dir / "config_privado.json").write_text(
+                json.dumps({"token": "tok_no_real"}), encoding="utf-8"
+            )
+            (code_dir / "evaluaciones_moodle").mkdir()
+            (code_dir / "evaluaciones_moodle" / "x.txt").write_text("alumno\n", encoding="utf-8")
+
+            moodle_dir = root / "moodle"
+            (moodle_dir / "SI" / "T1" / "informes_evaluacion").mkdir(parents=True)
+            (moodle_dir / "SI" / "cuaderno_LOMLOE_SI.csv").write_text("a;b\n", encoding="utf-8")
+            (moodle_dir / "SI" / "T1" / "informes_evaluacion" / "ana_evaluacion.pdf").write_bytes(b"%PDF")
+
+            # 2) --dry-run sin env omite alumnado, no invoca gdrive y no escribe estado
+            buf = io.StringIO()
+            estado_f = root / ".estado_drive_sync.json"
+            with (
+                patch.object(sincronizar_drive, "ROOT_FOLDER_ID", "root_test"),
+                patch.object(sincronizar_drive, "INFORMES_FOLDER_ID", "inf_test"),
+                patch.object(sincronizar_drive, "SRC_CODE", code_dir),
+                patch.object(sincronizar_drive, "MOODLE_ROOT", moodle_dir),
+                patch.object(sincronizar_drive, extra_attr, root / "no_extra"),
+                patch.object(sincronizar_drive, "SDAS_ROOT", root / "no_sdas"),
+                patch.object(sincronizar_drive, "ESTADO_DRIVE", estado_f),
+                patch.object(sincronizar_drive, "run_gdrive", side_effect=AssertionError("No debe llamar gdrive")),
+                patch.dict("os.environ", {"EVALUADOR_DRIVE_BACKUP_ALUMNADO": "0", "EVALUADOR_DRIVE_INCLUIR_ALUMNADO": "0"}),
+                contextlib.redirect_stdout(buf),
+            ):
+                rc = sincronizar_drive.main(["--dry-run"])
+            out_dry = buf.getvalue()
+            self.assertEqual(rc, 0)
+            self.assertIn(
+                "[INFO] Backups de informes/cuadernos omitidos (activa EVALUADOR_DRIVE_BACKUP_ALUMNADO=1 y consulta la guía de protección de datos).",
+                out_dry,
+            )
+            self.assertNotIn("informes_evaluacion", out_dry)
+            self.assertNotIn("cuaderno_LOMLOE_", out_dry)
+            self.assertFalse(estado_f.exists())
+
+            # 3) --solo-codigo anula EVALUADOR_DRIVE_BACKUP_ALUMNADO=1 y el ZIP solo contiene ok.py
+            zip_contenido: list[str] = []
+
+            def fake_sync(lp: Path, _clave: str, *_args, **_kwargs) -> None:
+                with zipfile.ZipFile(lp, "r") as zf:
+                    zip_contenido.extend(zf.namelist())
+
+            buf2 = io.StringIO()
+            with (
+                patch.object(sincronizar_drive, "ROOT_FOLDER_ID", "root_test"),
+                patch.object(sincronizar_drive, "INFORMES_FOLDER_ID", "inf_test"),
+                patch.object(sincronizar_drive, "SRC_CODE", code_dir),
+                patch.object(sincronizar_drive, "MOODLE_ROOT", moodle_dir),
+                patch.object(sincronizar_drive, extra_attr, root / "no_extra"),
+                patch.object(sincronizar_drive, "SDAS_ROOT", root / "no_sdas"),
+                patch.object(sincronizar_drive, "ESTADO_DRIVE", estado_f),
+                patch.object(sincronizar_drive, "listar_carpeta", return_value={}),
+                patch.object(sincronizar_drive, "sincronizar_archivo", side_effect=fake_sync),
+                patch.dict("os.environ", {"EVALUADOR_DRIVE_BACKUP_ALUMNADO": "1"}),
+                contextlib.redirect_stdout(buf2),
+            ):
+                rc2 = sincronizar_drive.main(["--solo-codigo"])
+            self.assertEqual(rc2, 0)
+            self.assertEqual(zip_contenido, ["ok.py"])
+            self.assertIn("[INFO] Backups de informes/cuadernos omitidos", buf2.getvalue())
+
+    def test_v122_delta_tar_symlink_real_y_zip_ratio_5mb(self) -> None:
+        import shutil
+        import tarfile
+        import lector_entregas
+        import moodle_io
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1) .tar real con enlace simbólico rechazado por _validar_listado_archivo_externo
+            tar_exe = shutil.which("tar")
+            if tar_exe:
+                tar_path = root / "symlink.tar"
+                with tarfile.open(tar_path, "w") as tf:
+                    ti = tarfile.TarInfo("enlace.txt")
+                    ti.type = tarfile.SYMTYPE
+                    ti.linkname = "/etc/passwd"
+                    tf.addfile(ti)
+                err_tar = lector_entregas._validar_listado_archivo_externo("tar", [tar_exe, "-xf"], tar_path)
+                self.assertIsNotNone(err_tar)
+
+            # 2) ZIP real de 5 MB de ceros rechazado por ratio (> 100x y > 4 MB)
+            zip_5mb = root / "bomba_5mb.zip"
+            with zipfile.ZipFile(zip_5mb, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("Alumno_1_assignsubmission_file/ceros.txt", b"\x00" * (5 * 1024 * 1024))
+            # Confirmar que el ZIP comprimido es pequeño (~5 KB -> ratio ~1000x)
+            self.assertLess(zip_5mb.stat().st_size, 50 * 1024)
+
+            entrega = lector_entregas.EntregaAlumno("Test", root)
+            lector_entregas._leer_zip(
+                zip_5mb,
+                "bomba_5mb.zip",
+                max_chars_por_archivo=1000,
+                entrega=entrega,
+                extraer_imagenes=False,
+                max_hojas_pdf=1,
+            )
+            self.assertTrue(any("bomba de compresión" in av.lower() for av in entrega.avisos))
+
+            with self.assertRaises(ValueError) as ctx_ratio:
+                moodle_io.preparar_fuente_entregas(zip_5mb)
+            self.assertIn("zip bomb", str(ctx_ratio.exception).lower())
+
+    def test_v122_delta_rotacion_log_moodle(self) -> None:
+        from moodle_auto import MAX_BYTES_LOG, _rotar_log_si_excede
+
+        with tempfile.TemporaryDirectory() as tmp:
+            log_p = Path(tmp) / "moodle_auto.log"
+            log_p.write_bytes(b"A" * (MAX_BYTES_LOG + 10))
+            _rotar_log_si_excede(log_p)
+            rotado = log_p.with_suffix(log_p.suffix + ".1")
+            self.assertFalse(log_p.exists())
+            self.assertTrue(rotado.is_file())
+            self.assertEqual(rotado.stat().st_size, MAX_BYTES_LOG + 10)
+
+    def test_v122_delta_panel_csp_completa(self) -> None:
+        import http.client
+        from panel_web import crear_servidor
+
+        srv, _ = crear_servidor("127.0.0.1", 0, BASE_DIR)
+        port = srv.server_address[1]
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/api/estado")
+            resp = conn.getresponse()
+            resp.read()
+            csp = resp.getheader("Content-Security-Policy") or ""
+            self.assertIn("object-src 'none'", csp)
+            self.assertIn("base-uri 'none'", csp)
+            self.assertIn("form-action 'self'", csp)
+            self.assertIn("frame-ancestors 'none'", csp)
+            conn.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
 
 
 if __name__ == "__main__":

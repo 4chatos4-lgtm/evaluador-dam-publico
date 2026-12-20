@@ -111,7 +111,7 @@ Ejecuta la suite completa de pruebas unitarias:
 python3 -m unittest discover -s . -p "test_*.py"
 ```
 
-El resultado esperado es `Ran 43 tests ... OK`.
+El resultado esperado es `Ran 47 tests ... OK`.
 
 Para auditar seguridad, secretos, historial Git y documentación (equivalente a `.github/workflows/ci.yml`, que además ejecuta `gitleaks/gitleaks-action@v2` en Linux):
 

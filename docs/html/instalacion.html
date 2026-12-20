@@ -67,7 +67,7 @@ python programar_tarea_windows.py --probar</code></pre>
 <h2 id="7-verificar-la-instalaci-n">7. Verificar la instalación</h2>
 <p>Ejecuta la suite completa de pruebas unitarias:</p>
 <pre><code class="language-bash">python3 -m unittest discover -s . -p &quot;test_*.py&quot;</code></pre>
-<p>El resultado esperado es <code>Ran 43 tests ... OK</code>.</p>
+<p>El resultado esperado es <code>Ran 47 tests ... OK</code>.</p>
 <p>Para auditar seguridad, secretos, historial Git y documentación (equivalente a <code>.github/workflows/ci.yml</code>, que además ejecuta <code>gitleaks/gitleaks-action@v2</code> en Linux):</p>
 <pre><code class="language-bash">python3 .agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial
 python3 .agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial</code></pre>

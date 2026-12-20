@@ -58,6 +58,22 @@ from seguridad_windows import (
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_DEFECTO = BASE_DIR / "config_moodle.json"
 ESTADO_DEFECTO = BASE_DIR / "estado_moodle.json"
+MAX_BYTES_LOG = 5 * 1024 * 1024
+
+
+def _rotar_log_si_excede(ruta_log: Path, max_bytes: int = MAX_BYTES_LOG) -> None:
+    """Rota el archivo de log a ``<ruta>.1`` si alcanza o supera ``max_bytes``.
+
+    Args:
+        ruta_log: Ruta al archivo de registro.
+        max_bytes: Umbral máximo en bytes antes de rotar (por defecto 5 MB).
+    """
+    try:
+        if ruta_log.is_file() and ruta_log.stat().st_size >= max_bytes:
+            destino = ruta_log.with_suffix(ruta_log.suffix + ".1")
+            os.replace(ruta_log, destino)
+    except OSError:
+        pass
 
 
 class MoodleAPIError(RuntimeError):
@@ -1958,6 +1974,7 @@ def main() -> int:
         if args.log:
             ruta_log = Path(args.log).resolve()
             ruta_log.parent.mkdir(parents=True, exist_ok=True)
+            _rotar_log_si_excede(ruta_log)
             log_fh = ruta_log.open("a", encoding="utf-8", buffering=1)
             log_fh.write(
                 f"\n====================================================================\n"

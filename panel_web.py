@@ -842,9 +842,11 @@ def crear_servidor(
     fallos_auth: dict[str, list[float]] = {}
     auth_max_fallos = 5
     auth_ventana_s = 60.0
+    # TODO: extraer el JS inline de menu_central.html a panel.js y usar nonce por sesión en script-src.
     csp_valor = (
         "default-src 'self'; style-src 'self' 'unsafe-inline'; "
-        "script-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+        "script-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     )
 
     def _extraer_host_cabecera(valor: str) -> str:

@@ -72,7 +72,13 @@ python3 limpiar_datos.py --raiz /ruta/al/proyecto --dias 365 --confirmar
 # Copia a Google Drive (por defecto SIN datos de alumnado; solo SdAs genéricas y código filtrado)
 python3 sincronizar_drive.py
 
-# Incluir datos de alumnado en Drive (opt-in explícito LOPDGDD; también EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1)
+# Simular copia a Drive sin invocar gdrive ni modificar .estado_drive_sync.json
+python3 sincronizar_drive.py --dry-run
+
+# Forzar solo código incluso si EVALUADOR_DRIVE_BACKUP_ALUMNADO=1 está activo en el entorno
+python3 sincronizar_drive.py --solo-codigo
+
+# Incluir datos de alumnado en Drive (opt-in explícito LOPDGDD; también EVALUADOR_DRIVE_BACKUP_ALUMNADO=1 o su alias EVALUADOR_DRIVE_INCLUIR_ALUMNADO=1)
 python3 sincronizar_drive.py --incluir-datos-alumnado
 
 # Regenerar la documentación técnica navegable en HTML (docs/html/index.html)
@@ -99,5 +105,7 @@ python preparar_practica.py --modulo di --enunciado practica_ui.pdf
 | Moodle devuelve error de sesión | Caducó la cookie, cambió la contraseña o falta `MOODLE_TOKEN`/`MOODLE_PASSWORD` | Actualiza las variables de entorno o ejecuta `Configurar_Moodle.bat` (`python moodle_auto.py --configurar`) |
 | `429 Too Many Requests` en el panel remoto | 5 intentos fallidos de HTTP Basic Auth en menos de 60 s desde la misma IP | Espera los segundos indicados en la cabecera `Retry-After` y vuelve a iniciar sesión con las credenciales correctas |
 | `RuntimeError` por DPAPI al guardar credenciales | En Linux/macOS no existe DPAPI y Base64 no tiene opt-in | Usa `MOODLE_TOKEN` / `MOODLE_PASSWORD` en entorno (recomendado) o activa `EVALUADOR_PERMITIR_SECRETO_B64=1` solo con `chmod 0600` |
+
+> **Protección de datos en copias en la nube (LOPDGDD/RGPD):** cuando activas `EVALUADOR_DRIVE_BACKUP_ALUMNADO=1` (o `--incluir-datos-alumnado`), la copia incluye informes individuales PDF/TXT con nombres de alumnos, calificaciones y cuadernos `cuaderno_LOMLOE_*.csv` (datos personales). Google Drive actúa como **encargado de tratamiento externo**: antes de habilitarlo, el docente/centro debe contar con base jurídica válida y acuerdo de encargado en cuenta institucional autorizada. Si necesitas almacenar esos respaldos fuera de local, se recomienda cifrarlos previamente (por ejemplo, ZIP con contraseña fuerte o cifrado AES-GCM). El registro `moodle_auto.log` se rota automáticamente a `moodle_auto.log.1` al alcanzar 5 MB.
 
 > Para consultar todas las guías y la referencia de API Python/JSDoc/Javadoc con buscador offline, abre [docs/html/index.html](html/index.html). Para la política de seguridad y reporte privado, consulta `SECURITY.md`.

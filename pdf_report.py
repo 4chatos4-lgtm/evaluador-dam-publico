@@ -377,6 +377,11 @@ class _PdfCanvas:
             )
             objetos.append(stream_obj)
 
+        # Metadatos PDF neutros (sin autor personal ni rutas locales)
+        info_id = len(objetos) + 1
+        info_obj = b"<< /Author () /Creator (Evaluador DAM) /Producer (Evaluador DAM) >>"
+        objetos.append(info_obj)
+
         # Serialización PDF 1.4 con tabla xref exacta
         out = bytearray()
         out.extend(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
@@ -395,7 +400,7 @@ class _PdfCanvas:
 
         out.extend(
             (
-                f"trailer\n<< /Size {len(objetos) + 1} /Root 1 0 R >>\n"
+                f"trailer\n<< /Size {len(objetos) + 1} /Root 1 0 R /Info {info_id} 0 R >>\n"
                 f"startxref\n{xref_offset}\n%%EOF\n"
             ).encode("ascii")
         )

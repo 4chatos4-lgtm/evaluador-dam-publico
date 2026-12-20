@@ -38,15 +38,15 @@ Permite:
      las notas y comentarios generados, lista para &quot;Subir hoja de calificaciones&quot;.
   4. Extraer texto de enunciados en .pdf, .docx, .odt, .md o .txt.</pre>
 <h2>Funciones públicas</h2>
-<div class="symbol-card" id="fn-extraer_id_moodle_carpeta"><div class="symbol-sig">def extraer_id_moodle_carpeta(nombre_carpeta: str) -&gt; str | None</div><p class="symbol-doc">Extrae el ID numérico de entrega de Moodle desde el nombre de carpeta.</p><div class="meta-line">moodle_io.py:53</div></div>
-<div class="symbol-card" id="fn-preparar_fuente_entregas"><div class="symbol-sig">def preparar_fuente_entregas(ruta_entregas: Path) -&gt; tuple[Path, tempfile.TemporaryDirectory[str] | None]</div><p class="symbol-doc">Acepta una carpeta o un .zip descargado de Moodle y devuelve la carpeta raíz lista.</p><div class="meta-line">moodle_io.py:59</div></div>
+<div class="symbol-card" id="fn-extraer_id_moodle_carpeta"><div class="symbol-sig">def extraer_id_moodle_carpeta(nombre_carpeta: str) -&gt; str | None</div><p class="symbol-doc">Extrae el ID numérico de entrega de Moodle desde el nombre de carpeta.</p><div class="meta-line">moodle_io.py:55</div></div>
+<div class="symbol-card" id="fn-preparar_fuente_entregas"><div class="symbol-sig">def preparar_fuente_entregas(ruta_entregas: Path) -&gt; tuple[Path, tempfile.TemporaryDirectory[str] | None]</div><p class="symbol-doc">Acepta una carpeta o un .zip descargado de Moodle y devuelve la carpeta raíz lista.</p><div class="meta-line">moodle_io.py:61</div></div>
 <div class="symbol-card" id="fn-generar_zip_retroalimentacion_moodle"><div class="symbol-sig">def generar_zip_retroalimentacion_moodle(carpeta_salida: Path, registros: list[dict[str, Any]], nombre_zip: str=&#x27;retroalimentacion_moodle.zip&#x27;) -&gt; tuple[Path, int]</div><p class="symbol-doc">Crea un ZIP con los PDFs dentro de cada carpeta exacta de Moodle.
 
 En Moodle: Tarea -&gt; Ver todas las entregas -&gt; Acción de calificación -&gt;
-&quot;Subir múltiples archivos de retroalimentación en un zip&quot;.</p><div class="meta-line">moodle_io.py:154</div></div>
-<div class="symbol-card" id="fn-rellenar_csv_moodle"><div class="symbol-sig">def rellenar_csv_moodle(ruta_csv_moodle: Path, carpeta_salida: Path, registros: list[dict[str, Any]], incluir_comentario: bool=True, nombre_salida: str=&#x27;calificaciones_moodle_relleno.csv&#x27;) -&gt; tuple[Path, int, int]</div><p class="symbol-doc">Rellena la Hoja de calificaciones (.csv) exportada de Moodle con notas y comentarios.</p><div class="meta-line">moodle_io.py:210</div></div>
-<div class="symbol-card" id="fn-html_a_texto_limpio"><div class="symbol-sig">def html_a_texto_limpio(contenido_html: str) -&gt; str</div><p class="symbol-doc">Convierte HTML (enunciados o adjuntos .html) a texto plano sin CSS ni JS.</p><div class="meta-line">moodle_io.py:368</div></div>
-<div class="symbol-card" id="fn-extraer_texto_enunciado"><div class="symbol-sig">def extraer_texto_enunciado(ruta: Path) -&gt; str</div><p class="symbol-doc">Extrae texto limpio de un enunciado en .md, .txt, .pdf, .docx, .odt o .html.</p><div class="meta-line">moodle_io.py:378</div></div>
+&quot;Subir múltiples archivos de retroalimentación en un zip&quot;.</p><div class="meta-line">moodle_io.py:159</div></div>
+<div class="symbol-card" id="fn-rellenar_csv_moodle"><div class="symbol-sig">def rellenar_csv_moodle(ruta_csv_moodle: Path, carpeta_salida: Path, registros: list[dict[str, Any]], incluir_comentario: bool=True, nombre_salida: str=&#x27;calificaciones_moodle_relleno.csv&#x27;) -&gt; tuple[Path, int, int]</div><p class="symbol-doc">Rellena la Hoja de calificaciones (.csv) exportada de Moodle con notas y comentarios.</p><div class="meta-line">moodle_io.py:215</div></div>
+<div class="symbol-card" id="fn-html_a_texto_limpio"><div class="symbol-sig">def html_a_texto_limpio(contenido_html: str) -&gt; str</div><p class="symbol-doc">Convierte HTML (enunciados o adjuntos .html) a texto plano sin CSS ni JS.</p><div class="meta-line">moodle_io.py:373</div></div>
+<div class="symbol-card" id="fn-extraer_texto_enunciado"><div class="symbol-sig">def extraer_texto_enunciado(ruta: Path) -&gt; str</div><p class="symbol-doc">Extrae texto limpio de un enunciado en .md, .txt, .pdf, .docx, .odt o .html.</p><div class="meta-line">moodle_io.py:383</div></div>
     </article>
   </main>
 </div>

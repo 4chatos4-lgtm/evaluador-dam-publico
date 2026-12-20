@@ -35,6 +35,8 @@ from pdf_extractor import extraer_contenido_pdf
 MAX_ZIP_ENTRADAS = 2000
 MAX_BYTES_ARCHIVO_ZIP = 50 * 1024 * 1024
 MAX_BYTES_TOTAL_ZIP = 300 * 1024 * 1024
+MAX_RATIO_COMPRESION = 100
+UMBRAL_MIN_RATIO_BYTES = 4 * 1024 * 1024
 
 _RE_MOODLE_ID_CARPETA = re.compile(r"_(\d+)_assignsubmission_", re.IGNORECASE)
 _RE_MOODLE_ID_FILA = re.compile(r"(\d+)")
@@ -80,6 +82,7 @@ def preparar_fuente_entregas(
                     f"El archivo ZIP supera el máximo permitido de {MAX_ZIP_ENTRADAS} entradas."
                 )
 
+            tam_comprimido = ruta.stat().st_size or 1
             total_bytes = 0
             for info in infos:
                 if info.is_dir():
@@ -136,6 +139,8 @@ def preparar_fuente_entregas(
                             raise ValueError(
                                 f"El ZIP excede el límite total de {MAX_BYTES_TOTAL_ZIP // (1024 * 1024)} MB al descomprimir."
                             )
+                        if total_bytes > max(tam_comprimido * MAX_RATIO_COMPRESION, UMBRAL_MIN_RATIO_BYTES):
+                            raise ValueError("Ratio de compresión sospechoso (posible zip bomb).")
                         dst.write(bloque)
 
         # Si el ZIP envolvía todo dentro de una única carpeta contenedora, bajar un nivel
