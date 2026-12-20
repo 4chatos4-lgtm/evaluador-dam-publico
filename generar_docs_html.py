@@ -537,11 +537,14 @@ def _render_pagina(
         cls = ' class="active"' if nav_activo == dest else ""
         enlaces_guias.append(f'<li><a href="{prefijo_raiz}{dest}"{cls}>{html.escape(etq)}</a></li>')
 
-    enlaces_api = [
-        f'<li><a href="{prefijo_raiz}api/index.html"{" class=\"active\"" if nav_activo == "api/index.html" else ""}>Índice general de API</a></li>',
-        f'<li><a href="{prefijo_raiz}api/menu_central_js.html"{" class=\"active\"" if nav_activo == "api/menu_central_js.html" else ""}>Panel HTML (JSDoc)</a></li>',
-        f'<li><a href="{prefijo_raiz}api/ejemplo_java.html"{" class=\"active\"" if nav_activo == "api/ejemplo_java.html" else ""}>Ejemplos Java (Javadoc)</a></li>',
-    ]
+    enlaces_api = []
+    for dest, etq in (
+        ("api/index.html", "Índice general de API"),
+        ("api/menu_central_js.html", "Panel HTML (JSDoc)"),
+        ("api/ejemplo_java.html", "Ejemplos Java (Javadoc)"),
+    ):
+        cls = ' class="active"' if nav_activo == dest else ""
+        enlaces_api.append(f'<li><a href="{prefijo_raiz}{dest}"{cls}>{etq}</a></li>')
     for mod in modulos_py:
         clave = f"api/{mod['nombre']}.html"
         cls = ' class="active"' if nav_activo == clave else ""
