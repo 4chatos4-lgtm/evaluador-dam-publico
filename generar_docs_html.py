@@ -31,7 +31,7 @@ ESTILO_CSS = """\
   --navy-2: #1f4478;
   --accent: #2563eb;
   --text: #1e293b;
-  --muted: #64748b;
+  --muted: #475569;
   --border: #dbe3ee;
   --code-bg: #0f172a;
   --code-fg: #e2e8f0;
@@ -43,6 +43,38 @@ ESTILO_CSS = """\
   --tag-java-fg: #166534;
 }
 * { box-sizing: border-box; }
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  background: var(--navy);
+  color: #fff;
+  padding: 10px 16px;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 0 0 8px 0;
+}
+.skip-link:focus { left: 0; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
 body {
   margin: 0;
   font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
@@ -80,7 +112,7 @@ aside.sidebar {
   font-weight: 700;
   display: block;
 }
-.brand small { color: #94a3b8; font-size: 0.78rem; }
+.brand small { color: #cbd5e1; font-size: 0.78rem; }
 .nav-group { margin: 14px 0 6px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; font-weight: 700; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
 .sidebar li a {
@@ -337,7 +369,7 @@ def markdown_a_html(md_texto: str) -> str:
             while i < n and "|" in lineas[i].strip() and lineas[i].strip():
                 filas.append([c.strip() for c in lineas[i].strip().strip("|").split("|")])
                 i += 1
-            ths = "".join(f"<th>{_formatear_inline_md(c)}</th>" for c in cab)
+            ths = "".join(f'<th scope="col">{_formatear_inline_md(c)}</th>' for c in cab)
             trs = "".join(
                 "<tr>" + "".join(f"<td>{_formatear_inline_md(c)}</td>" for c in fila) + "</tr>"
                 for fila in filas
@@ -534,7 +566,7 @@ def _render_pagina(
     """Envuelve un fragmento HTML en el layout común con barra lateral y estilos."""
     enlaces_guias = []
     for _, dest, etq in PAGINAS_MD:
-        cls = ' class="active"' if nav_activo == dest else ""
+        cls = ' class="active" aria-current="page"' if nav_activo == dest else ""
         enlaces_guias.append(f'<li><a href="{prefijo_raiz}{dest}"{cls}>{html.escape(etq)}</a></li>')
 
     enlaces_api = []
@@ -543,16 +575,16 @@ def _render_pagina(
         ("api/menu_central_js.html", "Panel HTML (JSDoc)"),
         ("api/ejemplo_java.html", "Ejemplos Java (Javadoc)"),
     ):
-        cls = ' class="active"' if nav_activo == dest else ""
+        cls = ' class="active" aria-current="page"' if nav_activo == dest else ""
         enlaces_api.append(f'<li><a href="{prefijo_raiz}{dest}"{cls}>{etq}</a></li>')
     for mod in modulos_py:
         clave = f"api/{mod['nombre']}.html"
-        cls = ' class="active"' if nav_activo == clave else ""
+        cls = ' class="active" aria-current="page"' if nav_activo == clave else ""
         enlaces_api.append(
             f'<li><a href="{prefijo_raiz}{clave}"{cls}>{html.escape(mod["nombre"])}.py</a></li>'
         )
 
-    bc_html = f'<div class="breadcrumbs">{breadcrumbs}</div>' if breadcrumbs else ""
+    bc_html = f'<nav class="breadcrumbs" aria-label="Ruta de navegación">{breadcrumbs}</nav>' if breadcrumbs else ""
     return f"""<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -562,22 +594,25 @@ def _render_pagina(
   <link rel="stylesheet" href="{prefijo_raiz}assets/style.css">
 </head>
 <body>
+<a class="skip-link" href="#contenido-principal">Ir al contenido principal</a>
 <div class="layout">
   <aside class="sidebar">
     <div class="brand">
       <a href="{prefijo_raiz}index.html">Evaluador DAM</a>
-      <small>Documentación navegable · v1.1.0</small>
+      <small>Documentación navegable · v1.2.3</small>
     </div>
-    <div class="nav-group">Guías del proyecto</div>
-    <ul>
-      {''.join(enlaces_guias)}
-    </ul>
-    <div class="nav-group">Referencia API (Código)</div>
-    <ul>
-      {''.join(enlaces_api)}
-    </ul>
+    <nav aria-label="Documentación del proyecto">
+      <div class="nav-group">Guías del proyecto</div>
+      <ul>
+        {''.join(enlaces_guias)}
+      </ul>
+      <div class="nav-group">Referencia API (Código)</div>
+      <ul>
+        {''.join(enlaces_api)}
+      </ul>
+    </nav>
   </aside>
-  <main class="content">
+  <main id="contenido-principal" class="content">
     {bc_html}
     <article class="doc-card">
       {cuerpo_html}
@@ -820,8 +855,9 @@ def generar_documentacion_html(
     cuerpo_api_index = f"""
 <h1>Referencia de API (Python · JSDoc · Javadoc)</h1>
 <p>Se han indexado <strong>{len(indice_busqueda)} símbolos públicos</strong> repartidos en {len(modulos_py)} módulos Python, {len(jsdoc_fns)} funciones JSDoc y {len(javadoc_files)} archivos Javadoc.</p>
+<label for="apiSearch" class="sr-only">Buscar función, clase o módulo en la API</label>
 <input type="search" id="apiSearch" class="search-box" placeholder="Buscar función, clase o módulo (p. ej. extraer_contenido_pdf, evaluar, cargarEstado, Biblioteca)..." oninput="filtrarApi()">
-<div id="searchResults" class="search-results"></div>
+<div id="searchResults" class="search-results" role="status" aria-live="polite"></div>
 <h2>Frontend y ejemplos</h2>
 <div class="grid-cards">
   <a class="mini-card" href="menu_central_js.html"><strong><span class="badge badge-js">JSDoc</span>menu_central.html</strong><small>{len(jsdoc_fns)} funciones JavaScript del Panel Central HTML.</small></a>
@@ -844,7 +880,7 @@ function filtrarApi() {{
     it.nombre.toLowerCase().includes(q) || it.resumen.toLowerCase().includes(q) || it.tipo.toLowerCase().includes(q)
   ).slice(0, 30);
   if (!hits.length) {{
-    box.innerHTML = "<p style='color:#64748b;'>Sin coincidencias para esa búsqueda.</p>";
+    box.innerHTML = "<p style='color:#475569;'>Sin coincidencias para esa búsqueda.</p>";
     return;
   }}
   box.innerHTML = hits.map(it => {{

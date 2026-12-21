@@ -7,23 +7,26 @@
   <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
+<a class="skip-link" href="#contenido-principal">Ir al contenido principal</a>
 <div class="layout">
   <aside class="sidebar">
     <div class="brand">
       <a href="../index.html">Evaluador DAM</a>
-      <small>Documentación navegable · v1.1.0</small>
+      <small>Documentación navegable · v1.2.3</small>
     </div>
-    <div class="nav-group">Guías del proyecto</div>
-    <ul>
-      <li><a href="../index.html">Inicio · Visión general</a></li><li><a href="../instalacion.html">Guía de instalación</a></li><li><a href="../manual_usuario.html">Manual de usuario</a></li><li><a href="../arquitectura.html">Arquitectura y módulos</a></li><li><a href="../guia_optiplex.html">Servidor OptiPlex 7050</a></li><li><a href="../changelog.html">Historial de cambios</a></li><li><a href="../contributing.html">Guía de contribución</a></li>
-    </ul>
-    <div class="nav-group">Referencia API (Código)</div>
-    <ul>
-      <li><a href="../api/index.html">Índice general de API</a></li><li><a href="../api/menu_central_js.html">Panel HTML (JSDoc)</a></li><li><a href="../api/ejemplo_java.html">Ejemplos Java (Javadoc)</a></li><li><a href="../api/analisis_entregas.html">analisis_entregas.py</a></li><li><a href="../api/constantes_dam.html">constantes_dam.py</a></li><li><a href="../api/evaluador.html">evaluador.py</a></li><li><a href="../api/generador_sda.html">generador_sda.py</a></li><li><a href="../api/generar_docs_html.html">generar_docs_html.py</a></li><li><a href="../api/informes_profesor.html">informes_profesor.py</a></li><li><a href="../api/lanzador_gui.html">lanzador_gui.py</a></li><li><a href="../api/lector_entregas.html">lector_entregas.py</a></li><li><a href="../api/limpiar_datos.html">limpiar_datos.py</a></li><li><a href="../api/moodle_auto.html">moodle_auto.py</a></li><li><a href="../api/moodle_io.html">moodle_io.py</a></li><li><a href="../api/ollama_client.html">ollama_client.py</a></li><li><a href="../api/panel_web.html">panel_web.py</a></li><li><a href="../api/pdf_extractor.html">pdf_extractor.py</a></li><li><a href="../api/pdf_report.html" class="active">pdf_report.py</a></li><li><a href="../api/preparar_practica.html">preparar_practica.py</a></li><li><a href="../api/programaciones.html">programaciones.py</a></li><li><a href="../api/programar_tarea_windows.html">programar_tarea_windows.py</a></li><li><a href="../api/seguridad_windows.html">seguridad_windows.py</a></li><li><a href="../api/sincronizar_drive.html">sincronizar_drive.py</a></li><li><a href="../api/smoke_test_ollama.html">smoke_test_ollama.py</a></li><li><a href="../api/wol_gpu.html">wol_gpu.py</a></li>
-    </ul>
+    <nav aria-label="Documentación del proyecto">
+      <div class="nav-group">Guías del proyecto</div>
+      <ul>
+        <li><a href="../index.html">Inicio · Visión general</a></li><li><a href="../instalacion.html">Guía de instalación</a></li><li><a href="../manual_usuario.html">Manual de usuario</a></li><li><a href="../arquitectura.html">Arquitectura y módulos</a></li><li><a href="../guia_optiplex.html">Servidor OptiPlex 7050</a></li><li><a href="../changelog.html">Historial de cambios</a></li><li><a href="../contributing.html">Guía de contribución</a></li>
+      </ul>
+      <div class="nav-group">Referencia API (Código)</div>
+      <ul>
+        <li><a href="../api/index.html">Índice general de API</a></li><li><a href="../api/menu_central_js.html">Panel HTML (JSDoc)</a></li><li><a href="../api/ejemplo_java.html">Ejemplos Java (Javadoc)</a></li><li><a href="../api/analisis_entregas.html">analisis_entregas.py</a></li><li><a href="../api/constantes_dam.html">constantes_dam.py</a></li><li><a href="../api/evaluador.html">evaluador.py</a></li><li><a href="../api/generador_sda.html">generador_sda.py</a></li><li><a href="../api/generar_docs_html.html">generar_docs_html.py</a></li><li><a href="../api/informes_profesor.html">informes_profesor.py</a></li><li><a href="../api/lanzador_gui.html">lanzador_gui.py</a></li><li><a href="../api/lector_entregas.html">lector_entregas.py</a></li><li><a href="../api/limpiar_datos.html">limpiar_datos.py</a></li><li><a href="../api/moodle_auto.html">moodle_auto.py</a></li><li><a href="../api/moodle_io.html">moodle_io.py</a></li><li><a href="../api/ollama_client.html">ollama_client.py</a></li><li><a href="../api/panel_web.html">panel_web.py</a></li><li><a href="../api/pdf_extractor.html">pdf_extractor.py</a></li><li><a href="../api/pdf_report.html" class="active" aria-current="page">pdf_report.py</a></li><li><a href="../api/preparar_practica.html">preparar_practica.py</a></li><li><a href="../api/programaciones.html">programaciones.py</a></li><li><a href="../api/programar_tarea_windows.html">programar_tarea_windows.py</a></li><li><a href="../api/seguridad_windows.html">seguridad_windows.py</a></li><li><a href="../api/sincronizar_drive.html">sincronizar_drive.py</a></li><li><a href="../api/smoke_test_ollama.html">smoke_test_ollama.py</a></li><li><a href="../api/wol_gpu.html">wol_gpu.py</a></li>
+      </ul>
+    </nav>
   </aside>
-  <main class="content">
-    <div class="breadcrumbs"><a href="../index.html">Inicio</a> / <a href="index.html">API</a> / pdf_report.py</div>
+  <main id="contenido-principal" class="content">
+    <nav class="breadcrumbs" aria-label="Ruta de navegación"><a href="../index.html">Inicio</a> / <a href="index.html">API</a> / pdf_report.py</nav>
     <article class="doc-card">
       <h1><span class="badge badge-py">Python</span>pdf_report.py</h1>
 <pre class="symbol-doc" style="background:#eff6ff;color:#1e293b;border-left:4px solid #2563eb;">Generador de informes de evaluación en PDF (100% biblioteca estándar Python).

@@ -268,7 +268,7 @@ def generar_informe_grupo(
             )
         criterios_html = (
             "<h2>Rendimiento medio por criterio de rúbrica</h2>"
-            f"<table><thead><tr><th>Criterio</th><th>Media</th><th>Logro</th></tr></thead>"
+            "<table><thead><tr><th scope='col'>Criterio</th><th scope='col'>Media</th><th scope='col'>Logro</th></tr></thead>"
             f"<tbody>{''.join(c_rows)}</tbody></table>"
         )
 
@@ -278,11 +278,15 @@ def generar_informe_grupo(
 <meta charset="utf-8">
 <title>Informe de clase · {html.escape(titulo_ejercicio)}</title>
 <style>
+  .skip-link {{ position: absolute; left: -9999px; top: 0; background: #173866; color: #fff; padding: 8px 14px; font-weight: 700; text-decoration: none; z-index: 1000; }}
+  .skip-link:focus {{ left: 0; }}
+  :focus-visible {{ outline: 3px solid #2563eb; outline-offset: 2px; }}
+  @media (prefers-reduced-motion: reduce) {{ *, *::before, *::after {{ transition: none !important; animation: none !important; }} }}
   body {{ font-family: 'Segoe UI', Arial, sans-serif; color: #1f2937; margin: 28px; background: #f8fafc; }}
   .wrap {{ max-width: 1050px; margin: auto; background: #fff; padding: 28px 34px; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.07); }}
   h1 {{ color: #173866; margin: 0 0 6px; font-size: 22px; }}
   h2 {{ color: #173866; margin-top: 26px; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; font-size: 16px; }}
-  .meta {{ color: #64748b; font-size: 13px; margin-bottom: 18px; }}
+  .meta {{ color: #475569; font-size: 13px; margin-bottom: 18px; }}
   .kpis {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }}
   .kpi {{ background: #f1f5f9; border-left: 4px solid #2563eb; padding: 12px 14px; border-radius: 6px; }}
   .kpi .v {{ font-size: 22px; font-weight: 700; color: #0f172a; }}
@@ -306,9 +310,12 @@ def generar_informe_grupo(
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Informe ejecutivo de clase · {html.escape(str(titulo_ejercicio))}</h1>
-  <div class="meta">{html.escape(str(modulo))} · Generado el {html.escape(str(fecha_str))} · RAs: <strong>{html.escape(str(etq_ras or 'No vinculados'))}</strong></div>
+<a class="skip-link" href="#contenido-principal">Ir al contenido principal</a>
+<main id="contenido-principal" class="wrap">
+  <header>
+    <h1>Informe ejecutivo de clase · {html.escape(str(titulo_ejercicio))}</h1>
+    <div class="meta">{html.escape(str(modulo))} · Generado el {html.escape(str(fecha_str))} · RAs: <strong>{html.escape(str(etq_ras or 'No vinculados'))}</strong></div>
+  </header>
   <div class="kpis">
     <div class="kpi"><div class="v">{n}</div><div class="l">Alumnos evaluados</div></div>
     <div class="kpi"><div class="v">{media:.2f} / {html.escape(str(escala_txt))}</div><div class="l">Nota media del grupo</div></div>
@@ -323,10 +330,10 @@ def generar_informe_grupo(
   {alertas_html}
   <h2>Listado de calificaciones</h2>
   <table>
-    <thead><tr><th>Alumno/a</th><th>Nota</th><th>Valoración</th><th>Resumen</th></tr></thead>
+    <thead><tr><th scope="col">Alumno/a</th><th scope="col">Nota</th><th scope="col">Valoración</th><th scope="col">Resumen</th></tr></thead>
     <tbody>{''.join(filas_html)}</tbody>
   </table>
-</div>
+</main>
 </body>
 </html>
 """

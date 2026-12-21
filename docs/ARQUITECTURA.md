@@ -54,7 +54,7 @@ flowchart LR
 | `preparar_practica.py` | Crea `config_practica.json` y lanzador `.bat` para prácticas locales fuera de Moodle. |
 | `smoke_test_ollama.py` | Script de diagnóstico sin modificar datos reales: verifica conectividad `/api/tags` y modelo (`--solo-verificar`), y opcionalmente latencia/`tok/s` en `/api/chat` con JSON Schema. |
 | `generar_docs_html.py` | Generador sin dependencias del sitio estático navegable `docs/html/` (guías Markdown, API Python vía `ast`, JSDoc y Javadoc con buscador offline). |
-| `test_evaluador.py` | Suite de 47 pruebas unitarias e integración con servidores mock locales (Moodle y Ollama), seguridad HTTP/CSP/red/secretos, validación `.rar`/`.7z`/`.tar`/ZIP ratio `100x`, rotación de log, clamp de rúbrica, *prompt injection*, opt-in/paridad Drive, limpieza LOPDGDD, metadatos PDF neutros, escape XSS y auditores con historial Git. |
+| `test_evaluador.py` | Suite de 48 pruebas unitarias e integración con servidores mock locales (Moodle y Ollama), seguridad HTTP/CSP/red/secretos, accesibilidad WCAG/ARIA, validación `.rar`/`.7z`/`.tar`/ZIP ratio `100x`, rotación de log, clamp de rúbrica, *prompt injection*, opt-in/paridad Drive, limpieza LOPDGDD, metadatos PDF neutros, escape XSS y auditores con historial Git. |
 
 ## 3. Contratos de archivos principales
 
@@ -88,5 +88,6 @@ flowchart LR
 - **Auditorías, CI y licencia:**
   - `.agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial` (análisis estático AST/regex, regla `_auditar_config_json()`, permisos `0600`, secretos e historial `git log --all`; opción `--estricto-pii`).
   - `.agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial` (incluye regla `_auditar_config_json()`).
-  - `.github/workflows/ci.yml`: matriz `ubuntu-latest`/`windows-latest` con Python `3.11` y `3.12` con acciones fijadas por commit SHA-1 ejecutando `gitleaks/gitleaks-action` (Linux, `fetch-depth: 0`), `unittest` (47 tests), ambos auditores y `generar_docs_html.py`; `.github/dependabot.yml` actualiza semanalmente `github-actions` y `pip`. Se recomienda activar **GitHub Secret Scanning + Push Protection**, **CodeQL Default setup** y **Branch Protection** en `main` (*Require status checks*: `verificar`).
+  - `.agents/skills/accesibilidad-proyecto/scripts/auditar_accesibilidad.py --repo .` (auditoría WCAG 2.1/2.2, WAI-ARIA, ICT móvil y usabilidad básica en HTML/CSS).
+  - `.github/workflows/ci.yml`: matriz `ubuntu-latest`/`windows-latest` con Python `3.11` y `3.12` con acciones fijadas por commit SHA-1 ejecutando `gitleaks/gitleaks-action` (Linux, `fetch-depth: 0`), `unittest` (48 tests), ambos auditores y `generar_docs_html.py`; `.github/dependabot.yml` actualiza semanalmente `github-actions` y `pip`. Se recomienda activar **GitHub Secret Scanning + Push Protection**, **CodeQL Default setup** y **Branch Protection** en `main` (*Require status checks*: `verificar`).
   - Licencia **MIT** (`LICENSE` y `pyproject.toml`). Lanzador Linux/macOS: `abrir_panel_dam.sh`.

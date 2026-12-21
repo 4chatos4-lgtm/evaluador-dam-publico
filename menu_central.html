@@ -15,12 +15,12 @@
       --accent-hover: #1d4ed8;
       --green: #15803d;
       --green-bg: #dcfce7;
-      --amber: #b45309;
+      --amber: #92400e;
       --amber-bg: #fef3c7;
       --red: #b91c1c;
       --red-bg: #fee2e2;
       --text: #1e293b;
-      --muted: #64748b;
+      --muted: #475569;
       --border: #dbe3ee;
       --term-bg: #0f172a;
       --term-fg: #e2e8f0;
@@ -29,6 +29,41 @@
     }
 
     * { box-sizing: border-box; }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      z-index: 1000;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 16px;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 0 0 8px 0;
+    }
+    .skip-link:focus { left: 0; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
     body {
       margin: 0;
       font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
@@ -473,24 +508,25 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#contenido-principal">Ir al contenido principal</a>
   <header>
     <div class="brand">
       <h1>Panel Central · Evaluador DAM</h1>
       <p id="hdrSubtitulo">Moodle · Ollama local · LOMLOE · SdAs Bandura · Google Drive</p>
     </div>
-    <div class="header-links">
-      <button class="hdr-btn" onclick="cargarEstado()">Actualizar estado</button>
+    <nav class="header-links" aria-label="Accesos rápidos">
+      <button type="button" class="hdr-btn" onclick="cargarEstado()">Actualizar estado</button>
       <a id="lnkMoodle" class="hdr-btn" href="#" target="_blank" rel="noopener" style="display:none">Abrir Moodle</a>
       <a id="lnkDrive" class="hdr-btn" href="#" target="_blank" rel="noopener" style="display:none">Google Drive</a>
       <a id="lnkDriveSdas" class="hdr-btn" href="#" target="_blank" rel="noopener" style="display:none">SdAs en Drive</a>
-    </div>
+    </nav>
   </header>
 
-  <div id="fileWarning">
+  <div id="fileWarning" role="alert">
     Has abierto <code>menu_central.html</code> directamente como archivo local. Para que los botones ejecuten las acciones en directo, haz doble clic en <code>Abrir_Panel_DAM.bat</code> (arranca el panel local en <code>http://127.0.0.1:8765</code>).
   </div>
 
-  <div class="wrap">
+  <main id="contenido-principal" class="wrap">
     <!-- Tarjetas de estado en vivo -->
     <div class="stats-grid">
       <div class="stat-card">
@@ -569,6 +605,7 @@
             <select id="selTareaId" style="flex:1; min-width:220px;">
               <option value="">(Cargando tareas...)</option>
             </select>
+            <label for="txtTareaIdManual" class="sr-only">ID manual de tarea Moodle</label>
             <input type="text" id="txtTareaIdManual" placeholder="o ID manual (ej. 16098)" style="width:165px; min-width:130px;" />
             <label><input type="checkbox" id="chkForzar" /> Forzar reevaluación</label>
             <label><input type="checkbox" id="chkAntiguas" checked /> Incluir antiguas</label>
@@ -735,29 +772,29 @@
       </div>
 
       <!-- Columna derecha: consola en directo -->
-      <aside class="console-panel">
+      <aside class="console-panel" aria-label="Consola de ejecución en directo">
         <div class="console-bar">
-          <div class="console-title">
-            <span class="dot" id="consoleDot"></span>
+          <div class="console-title" role="status" aria-live="polite">
+            <span class="dot" id="consoleDot" aria-hidden="true"></span>
             <span id="consoleStatus">Listo para ejecutar</span>
           </div>
           <div class="console-actions">
-            <button id="btnStop" class="stop-btn" onclick="detenerTrabajo()">Detener</button>
-            <button onclick="limpiarConsola()">Limpiar</button>
+            <button type="button" id="btnStop" class="stop-btn" onclick="detenerTrabajo()">Detener</button>
+            <button type="button" onclick="limpiarConsola()">Limpiar</button>
           </div>
         </div>
         <div id="cmdInfo">Pulsa cualquier acción del menú para ver aquí su salida en tiempo real.</div>
-        <pre id="consoleOut"></pre>
+        <pre id="consoleOut" role="log" aria-live="polite" aria-label="Salida de la consola"></pre>
       </aside>
     </div>
-  </div>
+  </main>
 
   <!-- Modal visor de CSV / Logs / Índice -->
-  <div class="modal-backdrop" id="modalViewer" onclick="if(event.target===this) cerrarModal()">
+  <div class="modal-backdrop" id="modalViewer" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1" onclick="if(event.target===this) cerrarModal()">
     <div class="modal-box">
       <div class="modal-head">
         <h3 id="modalTitle">Visor</h3>
-        <button class="modal-close" onclick="cerrarModal()">Cerrar</button>
+        <button type="button" class="modal-close" aria-label="Cerrar ventana" onclick="cerrarModal()">Cerrar</button>
       </div>
       <div class="modal-body" id="modalBody"></div>
     </div>
@@ -1241,7 +1278,7 @@
         }
         if (data.formato === "tabla") {
           let html = '<table class="data-tbl"><thead><tr>';
-          for (const h of data.cabeceras) html += `<th>${escapeHtml(h)}</th>`;
+          for (const h of data.cabeceras) html += `<th scope="col">${escapeHtml(h)}</th>`;
           html += '</tr></thead><tbody>';
           for (const fila of data.filas) {
             html += '<tr>';

@@ -70,7 +70,7 @@ ollama ps
 # 3. (Opcional recomendado) Activar el motor PyMuPDF para PDFs con capturas
 python -m pip install pymupdf
 
-# 4. Verificar la instalación con la suite de pruebas (47 tests)
+# 4. Verificar la instalación con la suite de pruebas (48 tests)
 python3 test_evaluador.py
 
 # 5. Configurar la conexión a Moodle (DPAPI en Windows; variables MOODLE_* o opt-in b64 en Linux)
@@ -111,7 +111,8 @@ En Windows dispones también de lanzadores directos (`.bat`), entre ellos `Abrir
 - **Auditorías automatizadas:**
   - `.agents/skills/publicar-github-docs/scripts/auditar_repo.py --repo . --exigir-docs --comprobar-doc-codigo --auditar-historial` (enlaces, docstrings/JSDoc/Javadoc, ficheros prohibidos, regla `_auditar_config_json()`, secretos e historial `git log --all`).
   - `.agents/skills/ciberseguridad-proyecto/scripts/auditar_seguridad.py --repo . --auditar-historial` (análisis estático AST/regex Python, regla `_auditar_config_json()`, permisos `0600`, secretos e historial Git; admite `--estricto-pii`).
-- **CI multiplataforma, Dependabot y GitHub:** `.github/workflows/ci.yml` fija todas las acciones por commit SHA-1 (`actions/checkout`, `gitleaks/gitleaks-action`, `actions/setup-python`) y ejecuta Gitleaks (historial completo en Linux), `unittest` (47 tests), ambos auditores con `--auditar-historial` y `generar_docs_html.py` en `ubuntu-latest` y `windows-latest` (Python `3.11` y `3.12`). `.github/dependabot.yml` actualiza semanalmente `github-actions` y `pip`. Se recomienda activar **GitHub Secret Scanning + Push Protection**, **CodeQL Default setup** y **Branch Protection** en `main` (*Require status checks*: `verificar`).
+  - `.agents/skills/accesibilidad-proyecto/scripts/auditar_accesibilidad.py --repo .` (auditoría WCAG 2.1/2.2, WAI-ARIA, ICT móvil y usabilidad básica en HTML/CSS con `html.parser`).
+- **CI multiplataforma, Dependabot y GitHub:** `.github/workflows/ci.yml` fija todas las acciones por commit SHA-1 (`actions/checkout`, `gitleaks/gitleaks-action`, `actions/setup-python`) y ejecuta Gitleaks (historial completo en Linux), `unittest` (48 tests), ambos auditores con `--auditar-historial` y `generar_docs_html.py` en `ubuntu-latest` y `windows-latest` (Python `3.11` y `3.12`). `.github/dependabot.yml` actualiza semanalmente `github-actions` y `pip`. Se recomienda activar **GitHub Secret Scanning + Push Protection**, **CodeQL Default setup** y **Branch Protection** en `main` (*Require status checks*: `verificar`).
 
 ## Uso y licencia
 

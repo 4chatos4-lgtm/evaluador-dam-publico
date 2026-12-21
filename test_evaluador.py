@@ -3728,6 +3728,64 @@ class EvaluadorTests(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_accesibilidad_auditor_y_ui_proyecto(self) -> None:
+        import importlib.util
+        from informes_profesor import generar_informe_grupo
+
+        aud_path = (
+            BASE_DIR
+            / ".agents"
+            / "skills"
+            / "accesibilidad-proyecto"
+            / "scripts"
+            / "auditar_accesibilidad.py"
+        )
+        spec = importlib.util.spec_from_file_location("auditar_accesibilidad_mod", aud_path)
+        assert spec is not None and spec.loader is not None
+        aud_a11y = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = aud_a11y
+        spec.loader.exec_module(aud_a11y)
+
+        # 1) Cálculo de contraste WCAG 2.x
+        self.assertGreaterEqual(aud_a11y.calcular_contraste_wcag("#475569", "#f4f6fa"), 4.5)
+        self.assertLess(aud_a11y.calcular_contraste_wcag("#94a3b8", "#ffffff"), 4.5)
+
+        # 2) Detección de fallos críticos en HTML no accesible
+        html_malo = (
+            '<html><head><meta name="viewport" content="width=device-width, user-scalable=no"></head>'
+            '<body><img src="x.png"><input type="text" id="campo1">'
+            '<div onclick="ir()">Pulsa</div><span tabindex="2">Foco</span></body></html>'
+        )
+        crit_m, _ = aud_a11y.auditar_html_texto(html_malo, "malo.html")
+        texto_crit = "\n".join(crit_m)
+        for esperado in ("WCAG 3.1.1", "WCAG 2.4.2", "WCAG 1.4.4", "WCAG 1.3.1", "WCAG 1.1.1", "WCAG 2.4.3", "WCAG 2.1.1"):
+            self.assertIn(esperado, texto_crit, msg=f"Falta detección {esperado} en {crit_m}")
+
+        # 3) menu_central.html, informe_grupo_profesor.html y docs/html/ sin hallazgos críticos
+        _, crit_menu, _ = aud_a11y.auditar_accesibilidad_ruta(BASE_DIR / "menu_central.html")
+        self.assertEqual(crit_menu, [], msg=f"Críticos en menu_central.html: {crit_menu}")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta_inf, _ = generar_informe_grupo(
+                carpeta_salida=Path(tmp),
+                modulo="Sistemas Informáticos",
+                titulo_ejercicio="Práctica Accesible",
+                registros=[
+                    {
+                        "nombre_alumno": "Ana Prueba",
+                        "calificacion_final": 8.0,
+                        "calificacion_maxima": 10.0,
+                        "calificacion_cualitativa": "NOTABLE",
+                        "evaluacion": {"resumen_general": "Correcto.", "criterios": []},
+                    }
+                ],
+            )
+            _, crit_inf, _ = aud_a11y.auditar_accesibilidad_ruta(ruta_inf)
+            self.assertEqual(crit_inf, [], msg=f"Críticos en informe_grupo_profesor.html: {crit_inf}")
+
+        _, crit_docs, _ = aud_a11y.auditar_accesibilidad_ruta(BASE_DIR / "docs" / "html")
+        self.assertEqual(crit_docs, [], msg=f"Críticos en docs/html/: {crit_docs}")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

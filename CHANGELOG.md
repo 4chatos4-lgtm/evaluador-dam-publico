@@ -2,6 +2,17 @@
 
 Todas las novedades relevantes de este proyecto se documentan siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.2.3] - 2026-12-21
+
+### Añadido
+- **Skill `accesibilidad-proyecto` (`.agents/skills/accesibilidad-proyecto/`):** especialista de accesibilidad y usabilidad basado en el *Curso UI-UX / IPO* (Toni Granollers, CC BY-NC 4.0), *WCAG 2.1/2.2 y WAI-ARIA*, *ICT Mobile/Native Critical Test Cases* y *No me hagas pensar* (Steve Krug). Incluye referencias bajo demanda (`references/wcag_aria_y_movil.md`, `references/usabilidad_krug_y_ui.md`) y el auditor automático sin dependencias `scripts/auditar_accesibilidad.py` (`html.parser.HTMLParser`, compatible con Python 3.10/3.11+).
+- **Pruebas de accesibilidad (`test_evaluador.py`):** ampliada la suite de 47 a **48 pruebas** con `test_accesibilidad_auditor_y_ui_proyecto`.
+
+### Mejorado
+- **Accesibilidad en `menu_central.html`:** enlace de salto (`skip-link`), landmark `<main id="contenido-principal">`, `<nav aria-label="Accesos rápidos">`, contraste AA reforzado (`--muted: #475569`, `--amber: #92400e`), `:focus-visible`, `@media (prefers-reduced-motion: reduce)`, `<label class="sr-only">` en `txtTareaIdManual`, `role="alert"` / `role="status"` / `role="log"` en regiones dinámicas, modal con `role="dialog"` + `aria-modal="true"` y `<th scope="col">` en tablas generadas.
+- **Accesibilidad en `informes_profesor.py` y `generar_docs_html.py`:** `skip-link`, `<main id="contenido-principal">`, `<header>`/`<nav>` semánticos, `aria-current="page"`, etiqueta accesible y `aria-live="polite"` en el buscador de API, `:focus-visible`, `prefers-reduced-motion`, contraste `--muted: #475569` y `<th scope="col">` en todas las tablas.
+- **CI (incluido desde `b225adb` y `8aea119`):** eliminadas las barras invertidas en *f-strings* de `generar_docs_html.py` (Python 3.10/3.11) y añadidos permisos `read-only` (`contents`, `pull-requests`) en `.github/workflows/ci.yml`.
+
 ## [1.2.2] - 2026-12-20
 
 ### Seguridad
