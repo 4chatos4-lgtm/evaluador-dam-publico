@@ -11,9 +11,9 @@
       --surface-alt: #f8fafc;
       --navy: #162f54;
       --navy-2: #1f4478;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --green: #15803d;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --green: #166534;
       --green-bg: #dcfce7;
       --amber: #92400e;
       --amber-bg: #fef3c7;
@@ -258,7 +258,7 @@
       background: var(--accent-hover);
       border-color: var(--accent-hover);
     }
-    .action-btn.primary small { color: #dbeafe; }
+    .action-btn.primary small { color: #eff6ff; }
     .action-btn strong { font-size: 0.91rem; }
     .action-btn small { font-size: 0.77rem; color: var(--muted); line-height: 1.3; }
 
@@ -790,7 +790,7 @@
   </main>
 
   <!-- Modal visor de CSV / Logs / Índice -->
-  <div class="modal-backdrop" id="modalViewer" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1" onclick="if(event.target===this) cerrarModal()">
+  <div class="modal-backdrop" id="modalViewer" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
     <div class="modal-box">
       <div class="modal-head">
         <h3 id="modalTitle">Visor</h3>
@@ -1306,6 +1306,9 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") cerrarModal();
+    });
+    document.getElementById("modalViewer").addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) cerrarModal();
     });
 
     cargarEstado();
