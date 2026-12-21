@@ -1,6 +1,6 @@
 [project]
 name = "evaluador-dam"
-version = "0.2.0"
+version = "1.3.0"
 description = "Evaluador automático local de prácticas de DAM exportadas desde Moodle usando Ollama (sin dependencias externas)."
 readme = "README.md"
 license = { file = "LICENSE" }

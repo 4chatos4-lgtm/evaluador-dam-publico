@@ -6,26 +6,47 @@
   <title>Panel Central · Evaluador DAM</title>
   <style>
     :root {
-      --bg: #f4f6fa;
+      --bg: #e9ecef;
       --surface: #ffffff;
-      --surface-alt: #f8fafc;
-      --navy: #162f54;
-      --navy-2: #1f4478;
-      --accent: #1d4ed8;
-      --accent-hover: #1e40af;
-      --green: #166534;
-      --green-bg: #dcfce7;
-      --amber: #92400e;
-      --amber-bg: #fef3c7;
-      --red: #b91c1c;
-      --red-bg: #fee2e2;
-      --text: #1e293b;
-      --muted: #475569;
-      --border: #dbe3ee;
-      --term-bg: #0f172a;
-      --term-fg: #e2e8f0;
-      --radius: 12px;
-      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --surface-alt: #f5f5f5;
+      --surface-sub: #f8f9fa;
+      --navy: #1b406e;
+      --navy-dark: #132d4f;
+      --navy-darker: #0d2038;
+      --gold-bar: #c29200;
+      --accent: #1f5c99;
+      --accent-top: #286da8;
+      --accent-bot: #1b4f82;
+      --accent-hover: #174470;
+      --link: #164c80;
+      --link-hover: #0e3154;
+      --green: #1a5c2a;
+      --green-bg: #e2f2e5;
+      --green-btn: #1f6b32;
+      --green-btn-hover: #185327;
+      --amber: #7a4300;
+      --amber-bg: #fcf0d6;
+      --red: #941b1b;
+      --red-bg: #fae3e3;
+      --red-btn: #a82020;
+      --red-btn-hover: #861818;
+      --text: #222222;
+      --muted: #525960;
+      --border: #c8cdd3;
+      --border-ctrl: #767676;
+      --border-btn: #737373;
+      --panel-head-bg: #f5f5f5;
+      --panel-head-border: #dddddd;
+      --term-bg: #0f141a;
+      --term-fg: #e5e7eb;
+      --console-bar-bg: #2b3540;
+      --console-btn-bg: #3d4b59;
+      --console-btn-hover: #4d5d6e;
+      --cmd-bg: #18222d;
+      --cmd-fg: #a6d1ff;
+      --focus-light: #0b4f8a;
+      --focus-dark: #ffd84d;
+      --radius: 3px;
     }
 
     * { box-sizing: border-box; }
@@ -34,12 +55,13 @@
       left: -9999px;
       top: 0;
       z-index: 1000;
-      background: var(--navy);
+      background: var(--navy-dark);
       color: #fff;
-      padding: 10px 16px;
+      padding: 9px 14px;
       font-weight: 700;
       text-decoration: none;
-      border-radius: 0 0 8px 0;
+      border: 1px solid #8fb3d9;
+      border-radius: 0 0 3px 0;
     }
     .skip-link:focus { left: 0; }
     .sr-only {
@@ -54,7 +76,14 @@
       border: 0;
     }
     :focus-visible {
-      outline: 3px solid var(--accent);
+      outline: 3px solid var(--focus-light);
+      outline-offset: 2px;
+    }
+    header :focus-visible,
+    .console-bar :focus-visible,
+    .modal-head :focus-visible,
+    .inst-banner :focus-visible {
+      outline: 3px solid var(--focus-dark);
       outline-offset: 2px;
     }
     @media (prefers-reduced-motion: reduce) {
@@ -63,126 +92,402 @@
         animation: none !important;
         scroll-behavior: auto !important;
       }
+      .ticker-bar:not(.user-play) .ticker-track {
+        animation: none !important;
+        transform: none !important;
+        display: block !important;
+        width: auto !important;
+      }
+      .ticker-bar:not(.user-play) .ticker-group {
+        white-space: normal !important;
+        padding-right: 0 !important;
+      }
+      .ticker-bar:not(.user-play) .ticker-group.ticker-clone {
+        display: none !important;
+      }
+      .ticker-bar.user-play:not(.is-paused) .ticker-track {
+        animation: tickerScroll 30s linear infinite !important;
+      }
+      .ticker-bar.user-play:hover .ticker-track,
+      .ticker-bar.user-play:focus-within .ticker-track,
+      .ticker-bar.user-play.is-paused .ticker-track {
+        animation-play-state: paused !important;
+      }
+      .inst-banner:not(.user-play) .banner-progress-fill {
+        animation: none !important;
+        width: 100% !important;
+      }
+      .inst-banner.user-play:not(.is-paused) .banner-progress-fill {
+        animation: bannerProgress 6s linear forwards !important;
+      }
+      .inst-banner.user-play.is-paused .banner-progress-fill {
+        animation-play-state: paused !important;
+      }
     }
     body {
       margin: 0;
-      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      font-family: "Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
+      font-size: 14px;
       line-height: 1.45;
     }
 
-    /* Cabecera */
+    /* Cabecera institucional */
     header {
-      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      background: var(--navy);
+      border-bottom: 4px solid var(--gold-bar);
       color: #fff;
-      padding: 18px 28px;
+      padding: 14px 24px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
+      gap: 12px;
+      box-shadow: none;
     }
     .brand h1 {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      letter-spacing: 0;
+      color: #fff;
     }
     .brand p {
       margin: 3px 0 0;
-      font-size: 0.86rem;
-      color: #cbd5e1;
+      font-size: 0.85rem;
+      color: #e1e9f4;
     }
     .header-links {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
     }
     .hdr-btn {
-      background: rgba(255, 255, 255, 0.14);
+      background: var(--navy-dark);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 8px;
-      padding: 7px 13px;
+      border: 1px solid #8fb3d9;
+      border-radius: 3px;
+      padding: 6px 12px;
+      font-family: inherit;
       font-size: 0.84rem;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
-      transition: background 0.15s;
     }
-    .hdr-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .hdr-btn:hover {
+      background: var(--navy-darker);
+      color: #fff;
+    }
+
+    /* Cinta de avisos en movimiento (ticker institucional 2015) */
+    .ticker-bar {
+      display: flex;
+      align-items: stretch;
+      background: #f0f3f6;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.84rem;
+      min-height: 34px;
+      overflow: hidden;
+    }
+    .ticker-label {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      background: var(--navy);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 0 12px;
+      border-right: 2px solid var(--gold-bar);
+      text-transform: uppercase;
+    }
+    .ticker-viewport {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 5px 12px;
+    }
+    .ticker-track {
+      display: inline-flex;
+      align-items: center;
+      width: max-content;
+      animation: tickerScroll 30s linear infinite;
+    }
+    .ticker-group {
+      white-space: nowrap;
+      padding-right: 48px;
+    }
+    .ticker-bar:hover .ticker-track,
+    .ticker-bar:focus-within .ticker-track,
+    .ticker-bar.is-paused .ticker-track {
+      animation-play-state: paused;
+    }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-controls {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-left: 1px solid var(--border);
+      background: #e6eaee;
+    }
+    .ticker-toggle {
+      background: #f7f7f7;
+      color: var(--navy);
+      border: 1px solid var(--border-btn);
+      border-radius: 2px;
+      padding: 3px 9px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ticker-toggle:hover {
+      background: #e4e8ec;
+      border-color: #555555;
+      color: #122b4a;
+    }
+
+    /* Banner / carrusel compacto institucional 2015 */
+    .inst-banner {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 82px;
+      margin-bottom: 14px;
+      padding: 12px 16px 15px;
+      background: var(--navy);
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.03) 0,
+          rgba(255, 255, 255, 0.03) 10px,
+          transparent 10px,
+          transparent 20px
+        ),
+        linear-gradient(to bottom, #1f487a 0%, #163459 100%);
+      border: 1px solid #132d4f;
+      border-left: 5px solid var(--gold-bar);
+      border-radius: 2px;
+      color: #fff;
+      overflow: hidden;
+    }
+    .banner-slides {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .banner-slide {
+      display: none;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .banner-slide.active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .banner-slide-title {
+      margin: 0 0 3px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .banner-slide-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: #e1e9f4;
+      line-height: 1.35;
+    }
+    .banner-controls {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+    }
+    .banner-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .banner-btn {
+      background: var(--navy-dark);
+      color: #fff;
+      border: 1px solid #8fb3d9;
+      border-radius: 2px;
+      padding: 3px 9px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.3;
+    }
+    .banner-btn:hover {
+      background: var(--navy-darker);
+      color: #fff;
+    }
+    .banner-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .banner-dot {
+      width: 11px;
+      height: 11px;
+      padding: 0;
+      background: var(--navy-dark);
+      border: 1px solid #8fb3d9;
+      border-radius: 1px;
+      cursor: pointer;
+    }
+    .banner-dot:hover {
+      background: #234f82;
+    }
+    .banner-dot.active {
+      background: var(--gold-bar);
+      border-color: #ffe699;
+    }
+    .banner-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: #0f2440;
+    }
+    .banner-progress-fill {
+      height: 100%;
+      width: 0;
+      background: var(--gold-bar);
+      animation: bannerProgress 6s linear infinite;
+    }
+    .inst-banner:hover .banner-progress-fill,
+    .inst-banner:focus-within .banner-progress-fill,
+    .inst-banner.is-paused .banner-progress-fill {
+      animation-play-state: paused;
+    }
+    @keyframes bannerProgress {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
 
     /* Aviso file:// */
     #fileWarning {
       display: none;
       background: var(--amber-bg);
       color: var(--amber);
-      border-bottom: 1px solid #fcd34d;
-      padding: 12px 28px;
-      font-size: 0.92rem;
+      border-bottom: 1px solid #e0b96b;
+      padding: 10px 24px;
+      font-size: 0.9rem;
       font-weight: 600;
     }
 
-    /* Contenedor principal */
+    /* Contenedor institucional centrado */
     .wrap {
-      max-width: 1420px;
-      margin: 0 auto;
-      padding: 20px 24px 32px;
+      max-width: 1320px;
+      margin: 16px auto 0;
+      padding: 18px 20px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0;
     }
 
     /* Tarjetas de estado */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
     }
     .stat-card {
-      background: var(--surface);
+      background: var(--surface-sub);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      box-shadow: var(--shadow);
+      border-top: 3px solid var(--navy);
+      border-radius: 2px;
+      padding: 10px 12px;
+      box-shadow: none;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
     .stat-label {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: var(--muted);
       font-weight: 700;
     }
     .stat-val {
-      font-size: 1.25rem;
+      font-size: 1.12rem;
       font-weight: 700;
       color: var(--navy);
     }
     .stat-sub {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
     .pill {
       display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      border: 1px solid transparent;
       font-size: 0.75rem;
       font-weight: 700;
       width: fit-content;
     }
-    .pill-ok { background: var(--green-bg); color: var(--green); }
-    .pill-warn { background: var(--amber-bg); color: var(--amber); }
-    .pill-err { background: var(--red-bg); color: var(--red); }
+    .pill-ok { background: var(--green-bg); color: var(--green); border-color: #9ecfa8; }
+    .pill-warn { background: var(--amber-bg); color: var(--amber); border-color: #e0b96b; }
+    .pill-err { background: var(--red-bg); color: var(--red); border-color: #dca3a3; }
+
+    /* Pestañas clásicas horizontales (Bootstrap 3 nav-tabs) */
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 0 0 16px;
+      padding: 0;
+      border-bottom: 1px solid #cccccc;
+    }
+    .nav-tabs a {
+      display: inline-block;
+      padding: 7px 12px;
+      margin-bottom: -1px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--link);
+      background: #eceff2;
+      border: 1px solid #cccccc;
+      border-radius: 3px 3px 0 0;
+      text-decoration: none;
+    }
+    .nav-tabs a:hover {
+      background: #dfe4ea;
+      color: var(--link-hover);
+    }
+    .nav-tabs a.active {
+      background: var(--surface);
+      color: var(--text);
+      border-bottom-color: var(--surface);
+    }
 
     /* Layout principal: izquierda acciones, derecha consola fija */
     .main-layout {
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(360px, 0.95fr);
-      gap: 20px;
+      grid-template-columns: minmax(0, 1.35fr) minmax(350px, 0.95fr);
+      gap: 16px;
       align-items: start;
     }
     @media (max-width: 1020px) {
@@ -192,86 +497,97 @@
     .sections {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 14px;
     }
     .section-card {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid #cccccc;
       border-radius: var(--radius);
-      padding: 18px 20px;
-      box-shadow: var(--shadow);
+      padding: 0;
+      box-shadow: none;
+      overflow: hidden;
     }
     .section-head {
+      background: var(--panel-head-bg);
+      border-bottom: 1px solid var(--panel-head-border);
+      padding: 9px 14px;
+      margin: 0;
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
+      gap: 8px;
     }
     .section-head h2 {
       margin: 0;
-      font-size: 1.04rem;
+      font-size: 0.98rem;
+      font-weight: 700;
       color: var(--navy);
     }
     .section-head span {
       font-size: 0.8rem;
       color: var(--muted);
     }
+    .section-body {
+      padding: 14px;
+    }
 
     .btn-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
     }
     .action-btn {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
       gap: 3px;
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-btn);
+      background: #f4f4f4;
+      background-image: linear-gradient(to bottom, #ffffff 0%, #e6e6e6 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
       color: var(--text);
+      font-family: inherit;
       text-align: left;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
     .action-btn:hover {
-      border-color: var(--accent);
-      background: #eff6ff;
-      transform: translateY(-1px);
+      background: #e6e6e6;
+      background-image: none;
+      border-color: #555555;
     }
     .action-btn:disabled {
-      opacity: 0.55;
+      opacity: 0.6;
       cursor: not-allowed;
-      transform: none;
     }
     .action-btn.primary {
       background: var(--accent);
-      border-color: var(--accent);
+      background-image: linear-gradient(to bottom, var(--accent-top) 0%, var(--accent-bot) 100%);
+      border-color: var(--accent-bot);
       color: #fff;
     }
     .action-btn.primary:hover {
       background: var(--accent-hover);
-      border-color: var(--accent-hover);
+      background-image: none;
+      border-color: #103252;
     }
-    .action-btn.primary small { color: #eff6ff; }
-    .action-btn strong { font-size: 0.91rem; }
+    .action-btn.primary strong { color: #fff; }
+    .action-btn.primary small { color: #eef5fc; }
+    .action-btn strong { font-size: 0.88rem; color: var(--text); }
     .action-btn small { font-size: 0.77rem; color: var(--muted); line-height: 1.3; }
 
     /* Controles con parámetros */
     .inline-form {
       margin-top: 12px;
-      padding: 12px;
-      background: var(--surface-alt);
-      border: 1px dashed var(--border);
-      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f3f4f6;
+      border: 1px solid #d5d5d5;
+      border-radius: 2px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
     }
     .inline-form label {
@@ -285,53 +601,83 @@
     .inline-form select,
     .inline-form input[type="text"],
     .inline-form input[type="number"] {
-      padding: 6px 9px;
-      border: 1px solid var(--border);
-      border-radius: 7px;
+      padding: 5px 8px;
+      border: 1px solid var(--border-ctrl);
+      border-radius: 2px;
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.06);
+      font-family: inherit;
       font-size: 0.84rem;
       background: #fff;
       color: var(--text);
-      min-width: 150px;
+      min-width: 140px;
+      max-width: 100%;
     }
     .small-btn {
-      padding: 7px 13px;
-      border-radius: 7px;
-      border: 1px solid var(--accent);
+      padding: 6px 12px;
+      border-radius: 3px;
+      border: 1px solid var(--accent-bot);
       background: var(--accent);
+      background-image: linear-gradient(to bottom, var(--accent-top) 0%, var(--accent-bot) 100%);
       color: #fff;
+      font-family: inherit;
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .small-btn:hover { background: var(--accent-hover); }
-    .small-btn.secondary {
-      background: #fff;
-      color: var(--navy);
-      border-color: var(--border);
+    .small-btn:hover {
+      background: var(--accent-hover);
+      background-image: none;
+      border-color: #103252;
     }
-    .small-btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .small-btn.secondary {
+      background: #f7f7f7;
+      background-image: linear-gradient(to bottom, #ffffff 0%, #eaeaea 100%);
+      color: var(--navy);
+      border-color: var(--border-btn);
+    }
+    .small-btn.secondary:hover {
+      background: #e4e8ec;
+      background-image: none;
+      border-color: #555555;
+      color: #122b4a;
+    }
     .small-btn.danger {
-      background: var(--red);
-      border-color: var(--red);
+      background: var(--red-btn);
+      background-image: none;
+      border-color: #7c1717;
       color: #fff;
+    }
+    .small-btn.danger:hover {
+      background: var(--red-btn-hover);
+      border-color: #5e1010;
+    }
+    .small-btn.success {
+      background: var(--green-btn);
+      background-image: none;
+      border-color: #164f25;
+      color: #fff;
+    }
+    .small-btn.success:hover {
+      background: var(--green-btn-hover);
+      border-color: #103b1b;
     }
 
     /* Consola derecha sticky */
     .console-panel {
       position: sticky;
-      top: 16px;
+      top: 12px;
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid #2b3540;
       border-radius: var(--radius);
-      box-shadow: var(--shadow);
+      box-shadow: none;
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
     .console-bar {
-      background: #1e293b;
-      color: #f8fafc;
-      padding: 11px 14px;
+      background: var(--console-bar-bg);
+      color: #f5f5f5;
+      padding: 9px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -339,7 +685,7 @@
       flex-wrap: wrap;
     }
     .console-title {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -349,12 +695,12 @@
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: #64748b;
+      background: #9aa5b1;
       display: inline-block;
     }
     .dot.running { background: #38bdf8; animation: pulse 1s infinite; }
-    .dot.ok { background: #22c55e; }
-    .dot.error { background: #ef4444; }
+    .dot.ok { background: #4ade80; }
+    .dot.error { background: #f87171; }
     @keyframes pulse {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.35; }
@@ -364,31 +710,39 @@
       gap: 6px;
     }
     .console-actions button {
-      background: rgba(255, 255, 255, 0.12);
-      color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 6px;
+      background: var(--console-btn-bg);
+      color: #fff;
+      border: 1px solid #8ea0b2;
+      border-radius: 2px;
       padding: 4px 9px;
+      font-family: inherit;
       font-size: 0.76rem;
+      font-weight: 600;
       cursor: pointer;
     }
-    .console-actions button:hover { background: rgba(255, 255, 255, 0.22); }
-    .console-actions button.stop-btn { background: #991b1b; border-color: #dc2626; display: none; }
+    .console-actions button:hover { background: var(--console-btn-hover); }
+    .console-actions button.stop-btn {
+      background: var(--red-btn);
+      border-color: #f0a8a8;
+      color: #fff;
+      display: none;
+    }
+    .console-actions button.stop-btn:hover { background: var(--red-btn-hover); }
     #cmdInfo {
-      background: #0b1220;
-      color: #93c5fd;
-      padding: 7px 14px;
-      font-family: Consolas, "Cascadia Code", monospace;
+      background: var(--cmd-bg);
+      color: var(--cmd-fg);
+      padding: 7px 12px;
+      font-family: Consolas, "Courier New", Courier, monospace;
       font-size: 0.76rem;
-      border-bottom: 1px solid #1e293b;
+      border-bottom: 1px solid #2b3540;
       word-break: break-all;
     }
     #consoleOut {
       margin: 0;
-      padding: 14px;
+      padding: 12px;
       background: var(--term-bg);
       color: var(--term-fg);
-      font-family: Consolas, "Cascadia Code", monospace;
+      font-family: Consolas, "Courier New", Courier, monospace;
       font-size: 0.8rem;
       line-height: 1.48;
       height: 540px;
@@ -397,48 +751,69 @@
       word-break: break-word;
     }
 
+    /* Pie institucional */
+    .site-footer {
+      max-width: 1320px;
+      margin: 0 auto 24px;
+      padding: 10px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 1px solid var(--panel-head-border);
+      color: var(--muted);
+      font-size: 0.78rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     /* Visor modal de CSV / Logs / Índice */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 20, 26, 0.6);
       z-index: 100;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #fff;
-      border-radius: 12px;
+      background: var(--surface);
+      border-radius: 4px;
+      border: 1px solid #555555;
       width: min(1100px, 96vw);
       max-height: 88vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
     .modal-head {
       background: var(--navy);
       color: #fff;
-      padding: 12px 18px;
+      padding: 10px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      border-bottom: 2px solid var(--gold-bar);
     }
-    .modal-head h3 { margin: 0; font-size: 1rem; }
+    .modal-head h3 { margin: 0; font-size: 0.98rem; color: #fff; }
     .modal-close {
-      background: rgba(255, 255, 255, 0.16);
+      background: var(--navy-dark);
       color: #fff;
-      border: none;
-      border-radius: 6px;
-      padding: 5px 10px;
+      border: 1px solid #8fb3d9;
+      border-radius: 2px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 0.8rem;
       cursor: pointer;
       font-weight: 700;
     }
+    .modal-close:hover { background: var(--navy-darker); }
     .modal-body {
-      padding: 16px 18px;
+      padding: 14px 16px;
       overflow: auto;
       font-size: 0.85rem;
     }
@@ -447,39 +822,39 @@
       border-collapse: collapse;
       font-size: 0.82rem;
     }
+    table.data-tbl th,
+    table.data-tbl td {
+      border: 1px solid #cccccc;
+      padding: 7px 10px;
+      vertical-align: top;
+    }
     table.data-tbl th {
       background: var(--navy);
       color: #fff;
       text-align: left;
-      padding: 8px 10px;
       position: sticky;
       top: 0;
     }
-    table.data-tbl td {
-      border-bottom: 1px solid var(--border);
-      padding: 7px 10px;
-      vertical-align: top;
-    }
-    table.data-tbl tr:nth-child(even) td { background: var(--surface-alt); }
+    table.data-tbl tr:nth-child(even) td { background: #f6f7f9; }
     pre.doc-pre {
       background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
+      border: 1px solid #cccccc;
+      border-radius: 2px;
+      padding: 12px;
       white-space: pre-wrap;
-      font-family: Consolas, monospace;
+      font-family: Consolas, "Courier New", Courier, monospace;
       font-size: 0.82rem;
       margin: 0;
     }
     textarea.rubrica-editor {
       width: 100%;
       min-height: 400px;
-      font-family: Consolas, "Cascadia Code", monospace;
+      font-family: Consolas, "Courier New", Courier, monospace;
       font-size: 0.82rem;
-      padding: 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #f8fafc;
+      padding: 10px;
+      border: 1px solid var(--border-ctrl);
+      border-radius: 2px;
+      background: #fafafa;
       color: var(--text);
       line-height: 1.45;
       resize: vertical;
@@ -495,16 +870,58 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 2px;
+      border: 1px solid #cccccc;
       background: var(--surface-alt);
       font-size: 0.84rem;
     }
-    .alert-row.manual { border-left: 4px solid var(--red); background: #fef2f2; }
-    .alert-row.revisar { border-left: 4px solid var(--amber); background: #fffbeb; }
+    .alert-row.manual { border-left: 4px solid var(--red); background: #fdf2f2; }
+    .alert-row.revisar { border-left: 4px solid var(--amber); background: #fef9e7; }
     .alert-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 220px; }
     .alert-meta small { color: var(--muted); font-size: 0.78rem; }
+
+    /* Responsive móvil sin scroll horizontal */
+    @media (max-width: 720px) {
+      header { padding: 12px 14px; }
+      #fileWarning { padding: 10px 14px; }
+      .wrap {
+        margin: 0;
+        padding: 12px 10px 16px;
+        border-left: 0;
+        border-right: 0;
+      }
+      .site-footer {
+        margin: 0;
+        padding: 10px 12px;
+        border-left: 0;
+        border-right: 0;
+      }
+      .nav-tabs a {
+        padding: 6px 9px;
+        font-size: 0.8rem;
+      }
+      .inline-form select,
+      .inline-form input[type="text"],
+      .inline-form input[type="number"] {
+        min-width: 0;
+        width: 100%;
+      }
+      .inst-banner {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 12px 12px 16px;
+      }
+      .banner-controls {
+        align-items: flex-start;
+        width: 100%;
+        flex-direction: row;
+        justify-content: space-between;
+      }
+      #consoleOut {
+        height: 360px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -523,11 +940,57 @@
     </nav>
   </header>
 
+  <section class="ticker-bar" id="tickerAvisos" aria-label="Avisos institucionales">
+    <span class="ticker-label">Avisos</span>
+    <div class="ticker-viewport">
+      <div class="ticker-track">
+        <span class="ticker-group">Curso 2026-2027: Panel local de evaluación DAM activo &middot; Revisa la sección de Alertas antes de publicar calificaciones &middot; Respaldo en Drive sin datos de alumnado por defecto (LOPDGDD/RGPD) &middot;</span>
+        <span class="ticker-group ticker-clone" aria-hidden="true">Curso 2026-2027: Panel local de evaluación DAM activo &middot; Revisa la sección de Alertas antes de publicar calificaciones &middot; Respaldo en Drive sin datos de alumnado por defecto (LOPDGDD/RGPD) &middot;</span>
+      </div>
+    </div>
+    <div class="ticker-controls">
+      <button type="button" class="ticker-toggle" id="btnTickerToggle" aria-pressed="false" aria-label="Pausar avisos en movimiento">Pausar</button>
+    </div>
+  </section>
+
   <div id="fileWarning" role="alert">
     Has abierto <code>menu_central.html</code> directamente como archivo local. Para que los botones ejecuten las acciones en directo, haz doble clic en <code>Abrir_Panel_DAM.bat</code> (arranca el panel local en <code>http://127.0.0.1:8765</code>).
   </div>
 
   <main id="contenido-principal" class="wrap">
+    <!-- Banner / carrusel compacto institucional 2015 -->
+    <section class="inst-banner" id="instBanner" aria-roledescription="carrusel" aria-label="Información destacada del Evaluador DAM">
+      <div class="banner-slides">
+        <div class="banner-slide active" data-slide="0" role="group" aria-roledescription="diapositiva" aria-label="1 de 3">
+          <p class="banner-slide-title">Evaluación automática DAM</p>
+          <p class="banner-slide-desc">Corrección humanizada en texto plano con rúbricas LOMLOE y paquetes listos para Moodle.</p>
+        </div>
+        <div class="banner-slide" data-slide="1" role="group" aria-roledescription="diapositiva" aria-label="2 de 3">
+          <p class="banner-slide-title">Situaciones de Aprendizaje (Bandura)</p>
+          <p class="banner-slide-desc">Actividades de repaso y ampliación basadas en fallos reales detectados.</p>
+        </div>
+        <div class="banner-slide" data-slide="2" role="group" aria-roledescription="diapositiva" aria-label="3 de 3">
+          <p class="banner-slide-title">Privacidad y control local</p>
+          <p class="banner-slide-desc">Ejecución local con Ollama y copias en Google Drive sin datos de alumnado por defecto.</p>
+        </div>
+      </div>
+      <div class="banner-controls">
+        <div class="banner-btns">
+          <button type="button" class="banner-btn" id="btnBannerPrev" aria-label="Diapositiva anterior">&#8249;</button>
+          <button type="button" class="banner-btn" id="btnBannerToggle" aria-pressed="false" aria-label="Pausar rotación del banner">Pausar</button>
+          <button type="button" class="banner-btn" id="btnBannerNext" aria-label="Siguiente diapositiva">&#8250;</button>
+        </div>
+        <div class="banner-dots" role="group" aria-label="Seleccionar diapositiva">
+          <button type="button" class="banner-dot active" data-goto="0" aria-label="Ir a diapositiva 1" aria-current="true"></button>
+          <button type="button" class="banner-dot" data-goto="1" aria-label="Ir a diapositiva 2" aria-current="false"></button>
+          <button type="button" class="banner-dot" data-goto="2" aria-label="Ir a diapositiva 3" aria-current="false"></button>
+        </div>
+      </div>
+      <div class="banner-progress" aria-hidden="true">
+        <div class="banner-progress-fill" id="bannerProgressFill"></div>
+      </div>
+    </section>
+
     <!-- Tarjetas de estado en vivo -->
     <div class="stats-grid">
       <div class="stat-card">
@@ -557,16 +1020,27 @@
       </div>
     </div>
 
+    <nav class="nav-tabs" aria-label="Navegación por secciones">
+      <a class="active" href="#sec-moodle">1. Moodle</a>
+      <a href="#secAlertas">Alertas</a>
+      <a href="#sec-local">2. Local</a>
+      <a href="#sec-sdas">3. SdAs</a>
+      <a href="#sec-prog">4. Programaciones</a>
+      <a href="#sec-drive">5. Drive y tarea</a>
+      <a href="#sec-diag">6. Diagnóstico</a>
+    </nav>
+
     <div class="main-layout">
       <!-- Columna izquierda: todas las acciones -->
       <div class="sections">
 
         <!-- 1. MOODLE Y EVALUACIÓN AUTOMÁTICA -->
-        <section class="section-card">
+        <section class="section-card" id="sec-moodle">
           <div class="section-head">
             <h2>1. Moodle y evaluación automática</h2>
             <span>Descarga, evaluación humanizada en texto plano y paquetes para subir a Moodle</span>
           </div>
+          <div class="section-body">
           <div class="inline-form" style="margin-top:0; margin-bottom:12px;">
             <label for="selPerfil">Perfil de hardware (32 GB RAM + RTX 3060):</label>
             <select id="selPerfil" style="min-width:290px;">
@@ -612,6 +1086,7 @@
             <label><input type="checkbox" id="chkAntiguas" checked /> Incluir antiguas</label>
             <button class="small-btn" onclick="evaluarTareaConcreta()">Evaluar tarea</button>
           </div>
+          </div>
         </section>
 
         <!-- ALERTAS DE REVISIÓN DOCENTE -->
@@ -620,17 +1095,20 @@
             <h2>Alertas de revisión docente (REVISION_MANUAL / REVISAR)</h2>
             <span id="lblAlertasCount">Sin alertas pendientes</span>
           </div>
+          <div class="section-body">
           <div id="alertasContainer" class="alert-list">
             <span class="pill pill-ok">Todas las entregas revisadas están limpias</span>
+          </div>
           </div>
         </section>
 
         <!-- 2. EVALUACIÓN LOCAL Y PRÁCTICAS -->
-        <section class="section-card">
+        <section class="section-card" id="sec-local">
           <div class="section-head">
             <h2>2. Evaluación local y preparación de prácticas</h2>
             <span>Carpetas fuera de Moodle, rúbrica por tarea e inspección previa sin gastar GPU</span>
           </div>
+          <div class="section-body">
           <div class="btn-grid">
             <button class="action-btn" onclick="ejecutarConPerfil('evaluar_mortadelo')">
               <strong>Evaluar Mortadelo y Filemón (SI)</strong>
@@ -650,14 +1128,16 @@
             <button class="small-btn secondary" onclick="inspeccionarTarea()">Inspeccionar sin Ollama</button>
             <button class="small-btn" onclick="abrirEditorRubrica()">Ver / editar rubrica_tarea.json</button>
           </div>
+          </div>
         </section>
 
         <!-- 3. SITUACIONES DE APRENDIZAJE (SdA · BANDURA) -->
-        <section class="section-card">
+        <section class="section-card" id="sec-sdas">
           <div class="section-head">
             <h2>3. Situaciones de Aprendizaje (SdA · Bandura)</h2>
             <span>Repaso y ampliación a partir de los fallos reales detectados en cada ejercicio</span>
           </div>
+          <div class="section-body">
           <div class="btn-grid">
             <button class="action-btn primary" onclick="ejecutar('generar_sdas')">
               <strong>Generar / actualizar todas las SdAs</strong>
@@ -680,14 +1160,16 @@
             </select>
             <button class="small-btn" onclick="generarSdaIndividual()">Crear SdA</button>
           </div>
+          </div>
         </section>
 
         <!-- 4. PROGRAMACIONES 2026-2027 Y CUADERNOS LOMLOE -->
-        <section class="section-card">
+        <section class="section-card" id="sec-prog">
           <div class="section-head">
             <h2>4. Programaciones 2026-2027 y Cuadernos LOMLOE</h2>
             <span>Catálogo oficial de RAs/CEs y notas ponderadas acumuladas por módulo</span>
           </div>
+          <div class="section-body">
           <div class="btn-grid">
             <button class="action-btn" onclick="ejecutar('reindexar_programaciones')">
               <strong>Reindexar Programaciones 26-27</strong>
@@ -714,14 +1196,16 @@
               <small>Notas por tarea y RAs ponderados (1º DAM).</small>
             </button>
           </div>
+          </div>
         </section>
 
         <!-- 5. GOOGLE DRIVE Y AUTOMATIZACIÓN NOCTURNA -->
-        <section class="section-card">
+        <section class="section-card" id="sec-drive">
           <div class="section-head">
             <h2>5. Google Drive y automatización nocturna</h2>
             <span>Subida incremental a Drive y gestión de la tarea diaria de Windows (23:00)</span>
           </div>
+          <div class="section-body">
           <div class="btn-grid">
             <button class="action-btn primary" onclick="ejecutar('subir_drive')">
               <strong>Subir todo lo nuevo a Google Drive</strong>
@@ -742,14 +1226,16 @@
             <input type="text" id="txtHoraTarea" value="23:00" style="width:90px; min-width:80px;" />
             <button class="small-btn secondary" onclick="programarHora()">Programar tarea Windows</button>
           </div>
+          </div>
         </section>
 
         <!-- 6. DIAGNÓSTICO Y MANTENIMIENTO -->
-        <section class="section-card">
+        <section class="section-card" id="sec-diag">
           <div class="section-head">
             <h2>6. Diagnóstico y mantenimiento</h2>
             <span>Pruebas de salud de Ollama, suite de tests y accesos a carpetas</span>
           </div>
+          <div class="section-body">
           <div class="btn-grid">
             <button class="action-btn" onclick="ejecutar('probar_ollama')">
               <strong>Probar Ollama (modelo activo)</strong>
@@ -767,6 +1253,7 @@
               <strong>Abrir carpeta evaluador-dam</strong>
               <small>Abre los scripts, plantillas y accesos directos .bat.</small>
             </button>
+          </div>
           </div>
         </section>
 
@@ -789,6 +1276,11 @@
       </aside>
     </div>
   </main>
+
+  <footer class="site-footer">
+    <span>Evaluador DAM · Panel local institucional</span>
+    <span>Evaluador DAM · Curso 2026-2027</span>
+  </footer>
 
   <!-- Modal visor de CSV / Logs / Índice -->
   <div class="modal-backdrop" id="modalViewer" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
@@ -896,6 +1388,7 @@
         if (lnkG && typeof enl.github_url === "string" && /^https?:\/\//i.test(enl.github_url)) {
           lnkG.href = enl.github_url;
         }
+
 
         // Ollama
         const stO = document.getElementById("stOllama");
@@ -1316,6 +1809,118 @@
       if (e.target === e.currentTarget) cerrarModal();
     });
 
+    /**
+     * Inicializa la cinta de avisos en movimiento (ticker 2015) con control de pausa accesible
+     * mediante `addEventListener`, cumpliendo WCAG 2.2.2 (Pause, Stop, Hide).
+     *
+     * @returns {void}
+     */
+    function initTicker() {
+      const bar = document.getElementById("tickerAvisos");
+      const btn = document.getElementById("btnTickerToggle");
+      if (!bar || !btn) return;
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let pausado = reducedMotion;
+
+      function sincronizarTicker() {
+        bar.classList.toggle("is-paused", pausado);
+        bar.classList.toggle("user-play", !pausado);
+        btn.setAttribute("aria-pressed", pausado ? "true" : "false");
+        btn.setAttribute("aria-label", pausado ? "Reanudar avisos en movimiento" : "Pausar avisos en movimiento");
+        btn.textContent = pausado ? "Reanudar" : "Pausar";
+      }
+
+      btn.addEventListener("click", () => {
+        pausado = !pausado;
+        sincronizarTicker();
+      });
+      sincronizarTicker();
+    }
+
+    /**
+     * Inicializa el banner/carrusel compacto institucional con rotación cada 6 segundos,
+     * barra de progreso sincronizada, controles anterior/siguiente/pausa e indicadores,
+     * respetando `prefers-reduced-motion: reduce`, `:hover` y `:focus-within`.
+     *
+     * @returns {void}
+     */
+    function initBanner() {
+      const banner = document.getElementById("instBanner");
+      if (!banner) return;
+      const slides = Array.from(banner.querySelectorAll(".banner-slide"));
+      const dots = Array.from(banner.querySelectorAll(".banner-dot"));
+      const btnPrev = document.getElementById("btnBannerPrev");
+      const btnNext = document.getElementById("btnBannerNext");
+      const btnToggle = document.getElementById("btnBannerToggle");
+      const progFill = document.getElementById("bannerProgressFill");
+      if (!slides.length) return;
+
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const DURACION_MS = 6000;
+      let idx = 0;
+      let userPaused = reducedMotion;
+      let hovered = false;
+      let focused = false;
+      let timer = null;
+
+      /** Reinicia la animación de la barra de progreso del slide activo. */
+      function reiniciarProgreso() {
+        if (!progFill) return;
+        progFill.style.animation = "none";
+        void progFill.offsetWidth;
+        progFill.style.animation = "";
+      }
+
+      /** Muestra la diapositiva indicada y actualiza los indicadores `aria-current`. */
+      function mostrar(nuevoIdx) {
+        idx = (nuevoIdx + slides.length) % slides.length;
+        slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+        dots.forEach((d, i) => {
+          const activo = i === idx;
+          d.classList.toggle("active", activo);
+          d.setAttribute("aria-current", activo ? "true" : "false");
+        });
+        reiniciarProgreso();
+      }
+
+      /** Programa o detiene la rotación automática según pausa, hover y foco. */
+      function actualizarEstado() {
+        const pausado = userPaused || hovered || focused;
+        banner.classList.toggle("is-paused", pausado);
+        banner.classList.toggle("user-play", !userPaused);
+        if (btnToggle) {
+          btnToggle.setAttribute("aria-pressed", userPaused ? "true" : "false");
+          btnToggle.setAttribute("aria-label", userPaused ? "Reanudar rotación del banner" : "Pausar rotación del banner");
+          btnToggle.textContent = userPaused ? "Reanudar" : "Pausar";
+        }
+        if (timer) { clearInterval(timer); timer = null; }
+        if (!pausado) {
+          timer = setInterval(() => mostrar(idx + 1), DURACION_MS);
+        }
+      }
+
+      if (btnPrev) btnPrev.addEventListener("click", () => { mostrar(idx - 1); actualizarEstado(); });
+      if (btnNext) btnNext.addEventListener("click", () => { mostrar(idx + 1); actualizarEstado(); });
+      if (btnToggle) btnToggle.addEventListener("click", () => { userPaused = !userPaused; actualizarEstado(); });
+      dots.forEach((dot) => {
+        dot.addEventListener("click", () => {
+          const target = Number(dot.getAttribute("data-goto"));
+          if (!Number.isNaN(target)) { mostrar(target); actualizarEstado(); }
+        });
+      });
+
+      banner.addEventListener("mouseenter", () => { hovered = true; actualizarEstado(); });
+      banner.addEventListener("mouseleave", () => { hovered = false; actualizarEstado(); });
+      banner.addEventListener("focusin", () => { focused = true; actualizarEstado(); });
+      banner.addEventListener("focusout", (e) => {
+        if (!banner.contains(e.relatedTarget)) { focused = false; actualizarEstado(); }
+      });
+
+      actualizarEstado();
+    }
+
+    initTicker();
+    initBanner();
     cargarEstado();
   </script>
 </body>

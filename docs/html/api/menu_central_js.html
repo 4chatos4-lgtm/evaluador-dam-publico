@@ -35,68 +35,80 @@
 @param {&quot;&quot;|&quot;running&quot;|&quot;ok&quot;|&quot;error&quot;} state - Estado actual de la ejecución.
 @param {string} text - Mensaje breve mostrado en la barra superior de la consola.
 @param {string} [cmd] - Comando ejecutado que se muestra bajo la barra de consola.
-@returns {void}</p><div class="meta-line">menu_central.html:820</div></div>
+@returns {void}</p><div class="meta-line">menu_central.html:1313</div></div>
 <div class="symbol-card" id="js-limpiarConsola"><div class="symbol-sig">function limpiarConsola()</div><p class="symbol-doc">Vacía el texto acumulado en el panel de salida de consola.
 
-@returns {void}</p><div class="meta-line">menu_central.html:835</div></div>
+@returns {void}</p><div class="meta-line">menu_central.html:1328</div></div>
 <div class="symbol-card" id="js-escapeHtml"><div class="symbol-sig">function escapeHtml(s)</div><p class="symbol-doc">Escapa caracteres HTML especiales para evitar inyección al renderizar texto dinámico.
 
 @param {unknown} s - Valor a convertir y sanear como texto HTML seguro.
-@returns {string} Cadena con `&amp;`, `&lt;` y `&gt;` escapados.</p><div class="meta-line">menu_central.html:845</div></div>
+@returns {string} Cadena con `&amp;`, `&lt;` y `&gt;` escapados.</p><div class="meta-line">menu_central.html:1338</div></div>
 <div class="symbol-card" id="js-cargarEstado"><div class="symbol-sig">async function cargarEstado()</div><p class="symbol-doc">Consulta `/api/estado` y refresca tarjetas de estado, motor PDF, alertas de revisión y selectores.
 
-@returns {Promise&lt;void&gt;} Promesa resuelta al terminar de actualizar la interfaz.</p><div class="meta-line">menu_central.html:854</div></div>
+@returns {Promise&lt;void&gt;} Promesa resuelta al terminar de actualizar la interfaz.</p><div class="meta-line">menu_central.html:1347</div></div>
 <div class="symbol-card" id="js-ejecutar"><div class="symbol-sig">async function ejecutar(accion, params = {})</div><p class="symbol-doc">Lanza una acción permitida en el servidor `/api/ejecutar` con token CSRF y arranca el seguimiento en consola.
 
 @param {string} accion - Identificador de acción en la lista blanca de `panel_web.py`.
 @param {Record&lt;string, any&gt;} [params={}] - Parámetros opcionales de la acción (perfil, tarea_id, ruta, etc.).
-@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1000</div></div>
+@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1498</div></div>
 <div class="symbol-card" id="js-pollJob"><div class="symbol-sig">async function pollJob()</div><p class="symbol-doc">Consulta periódicamente `/api/job/{id}` para volcar la salida en directo hasta que el proceso termine.
 
-@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1045</div></div>
+@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1543</div></div>
 <div class="symbol-card" id="js-detenerTrabajo"><div class="symbol-sig">async function detenerTrabajo()</div><p class="symbol-doc">Solicita la detención del proceso actualmente en ejecución en la consola.
 
-@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1077</div></div>
+@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1575</div></div>
 <div class="symbol-card" id="js-perfilActivo"><div class="symbol-sig">function perfilActivo()</div><p class="symbol-doc">Devuelve el perfil de corrección seleccionado en el panel (`rapido` o `profundo`).
 
-@returns {&quot;rapido&quot;|&quot;profundo&quot;} Clave del perfil activo.</p><div class="meta-line">menu_central.html:1090</div></div>
+@returns {&quot;rapido&quot;|&quot;profundo&quot;} Clave del perfil activo.</p><div class="meta-line">menu_central.html:1588</div></div>
 <div class="symbol-card" id="js-ejecutarConPerfil"><div class="symbol-sig">function ejecutarConPerfil(accion, extra = {})</div><p class="symbol-doc">Ejecuta una acción inyectando automáticamente el perfil de hardware seleccionado.
 
 @param {string} accion - Nombre de la acción a lanzar.
 @param {Record&lt;string, any&gt;} [extra={}] - Parámetros adicionales combinados con `perfil`.
-@returns {void}</p><div class="meta-line">menu_central.html:1102</div></div>
+@returns {void}</p><div class="meta-line">menu_central.html:1600</div></div>
 <div class="symbol-card" id="js-reevaluarAlumno"><div class="symbol-sig">function reevaluarAlumno(rutaTarea, carpetaAlumno)</div><p class="symbol-doc">Lanza la reevaluación individual de un alumno concreto mediante `--solo`.
 
 @param {string} rutaTarea - Ruta local de la carpeta de la tarea.
 @param {string} carpetaAlumno - Nombre de la carpeta o del alumno a reevaluar.
-@returns {void}</p><div class="meta-line">menu_central.html:1113</div></div>
+@returns {void}</p><div class="meta-line">menu_central.html:1611</div></div>
 <div class="symbol-card" id="js-evaluarTareaConcreta"><div class="symbol-sig">function evaluarTareaConcreta()</div><p class="symbol-doc">Evalúa una tarea específica de Moodle a partir del desplegable o del ID numérico manual.
 
-@returns {void}</p><div class="meta-line">menu_central.html:1126</div></div>
+@returns {void}</p><div class="meta-line">menu_central.html:1624</div></div>
 <div class="symbol-card" id="js-abrirEditorRubrica"><div class="symbol-sig">async function abrirEditorRubrica()</div><p class="symbol-doc">Abre el modal editor para consultar o crear el archivo `rubrica_tarea.json` de la tarea seleccionada.
 
-@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1147</div></div>
+@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1645</div></div>
 <div class="symbol-card" id="js-guardarRubricaModal"><div class="symbol-sig">async function guardarRubricaModal()</div><p class="symbol-doc">Envía el contenido JSON editado en el modal a `POST /api/rubrica` para guardarlo atómicamente.
 
-@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1188</div></div>
+@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1686</div></div>
 <div class="symbol-card" id="js-inspeccionarTarea"><div class="symbol-sig">function inspeccionarTarea()</div><p class="symbol-doc">Lanza `--inspeccionar` sobre la tarea local seleccionada para diagnosticar archivos e imágenes sin Ollama.
 
-@returns {void}</p><div class="meta-line">menu_central.html:1223</div></div>
+@returns {void}</p><div class="meta-line">menu_central.html:1721</div></div>
 <div class="symbol-card" id="js-generarSdaIndividual"><div class="symbol-sig">function generarSdaIndividual()</div><p class="symbol-doc">Genera la Situación de Aprendizaje (SdA) de repaso y ampliación para una sola tarea seleccionada.
 
-@returns {void}</p><div class="meta-line">menu_central.html:1234</div></div>
+@returns {void}</p><div class="meta-line">menu_central.html:1732</div></div>
 <div class="symbol-card" id="js-programarHora"><div class="symbol-sig">function programarHora()</div><p class="symbol-doc">Reprograma la hora diaria de la tarea automática de Windows (`EvaluadorDAM_Moodle`).
 
-@returns {void}</p><div class="meta-line">menu_central.html:1245</div></div>
+@returns {void}</p><div class="meta-line">menu_central.html:1743</div></div>
 <div class="symbol-card" id="js-verDocumento"><div class="symbol-sig">async function verDocumento(tipo, titulo, modulo = &quot;&quot;)</div><p class="symbol-doc">Solicita un documento al servidor (`/api/documento`) y lo muestra como tabla o texto en el modal.
 
 @param {&quot;log_moodle&quot;|&quot;indice_sdas&quot;|&quot;cuaderno&quot;} tipo - Tipo de documento a consultar.
 @param {string} titulo - Título mostrado en la cabecera del modal.
 @param {string} [modulo=&quot;&quot;] - Clave del módulo cuando `tipo` es `&quot;cuaderno&quot;`.
-@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1262</div></div>
+@returns {Promise&lt;void&gt;}</p><div class="meta-line">menu_central.html:1760</div></div>
 <div class="symbol-card" id="js-cerrarModal"><div class="symbol-sig">function cerrarModal()</div><p class="symbol-doc">Cierra el visor modal de documentos o el editor de `rubrica_tarea.json`.
 
-@returns {void}</p><div class="meta-line">menu_central.html:1303</div></div>
+@returns {void}</p><div class="meta-line">menu_central.html:1801</div></div>
+<div class="symbol-card" id="js-initTicker"><div class="symbol-sig">function initTicker()</div><p class="symbol-doc">Inicializa la cinta de avisos en movimiento (ticker 2015) con control de pausa accesible
+mediante `addEventListener`, cumpliendo WCAG 2.2.2 (Pause, Stop, Hide).
+
+@returns {void}</p><div class="meta-line">menu_central.html:1818</div></div>
+<div class="symbol-card" id="js-initBanner"><div class="symbol-sig">function initBanner()</div><p class="symbol-doc">Inicializa el banner/carrusel compacto institucional con rotación cada 6 segundos,
+barra de progreso sincronizada, controles anterior/siguiente/pausa e indicadores,
+respetando `prefers-reduced-motion: reduce`, `:hover` y `:focus-within`.
+
+@returns {void}</p><div class="meta-line">menu_central.html:1847</div></div>
+<div class="symbol-card" id="js-reiniciarProgreso"><div class="symbol-sig">function reiniciarProgreso()</div><p class="symbol-doc">Reinicia la animación de la barra de progreso del slide activo.</p><div class="meta-line">menu_central.html:1867</div></div>
+<div class="symbol-card" id="js-mostrar"><div class="symbol-sig">function mostrar(nuevoIdx)</div><p class="symbol-doc">Muestra la diapositiva indicada y actualiza los indicadores `aria-current`.</p><div class="meta-line">menu_central.html:1875</div></div>
+<div class="symbol-card" id="js-actualizarEstado"><div class="symbol-sig">function actualizarEstado()</div><p class="symbol-doc">Programa o detiene la rotación automática según pausa, hover y foco.</p><div class="meta-line">menu_central.html:1887</div></div>
     </article>
   </main>
 </div>

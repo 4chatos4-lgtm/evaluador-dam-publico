@@ -2,6 +2,16 @@
 
 Todas las novedades relevantes de este proyecto se documentan siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.3.0] - 2026-12-21
+
+### Añadido
+- **Rediseño visual intranet institucional 2015 (`menu_central.html`):** estética clásica estilo Bootstrap 3 (cabecera azul sólido `#1b406e` con franja ocre `#c29200`, paneles `.section-card` con `.section-head` gris suave y `.section-body`, esquinas nítidas `2px–3px`, botones con bisel vertical sutil, badges cuadrados, pestañas horizontales `<nav class="nav-tabs">`, `<footer class="site-footer">` y tabla modal con bordes completos), eliminando gradientes diagonales, botones translúcidos, sombras difusas y microinteracciones `translateY`.
+- **Cinta de avisos (ticker) y banner/carrusel institucional (`menu_central.html`):** ticker continuo por CSS (sin `<marquee>`) bajo la cabecera y banner compacto de 3 diapositivas con barra de progreso animada y controles `Anterior / Pausar-Reanudar / Siguiente` e indicadores cuadrados (`addEventListener`, sin `onclick=` inline). Cumple WCAG 2.2.2 (pausa por hover, foco y botón explícito con `aria-pressed`) y `prefers-reduced-motion: reduce` con opt-in manual (`.user-play`).
+
+### Corregido
+- **Conexión local a Ollama en Windows (`constantes_dam.py`, `panel_web.py`):** `obtener_config_ollama_entorno()` normaliza direcciones de escucha (`0.0.0.0` y `::`) a `127.0.0.1` conservando el puerto (`11434` por defecto si se omite), y `_comprobar_ollama()` antepone `http://127.0.0.1:<puerto>` cuando la URL configurada usa `0.0.0.0`, `[::]` o `localhost` para evitar errores de socket y timeouts IPv6 (`::1`) en Windows.
+- **Prueba de documentación JSDoc (`test_evaluador.py`):** actualizado el aserto `funciones_jsdoc` de `18` a `23` tras añadir `initTicker()`, `initBanner()` y sus helpers internos documentados en español.
+
 ## [1.2.3] - 2026-12-21
 
 ### Añadido

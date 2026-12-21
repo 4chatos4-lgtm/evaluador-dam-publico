@@ -95,6 +95,19 @@ def _comprobar_ollama(
     env_ollama = obtener_config_ollama_entorno()
     objetivo = (modelo_esperado or env_ollama["modelo"]).strip()
     urls = [base_url.rstrip("/")]
+    # En Windows, localhost puede intentar IPv6 (::1) y agotar timeout antes de IPv4;
+    # 0.0.0.0 / [::] son direcciones de escucha, no válidas como destino cliente.
+    for cand_norm in list(urls):
+        if "://0.0.0.0" in cand_norm or "://[::]" in cand_norm or "://localhost" in cand_norm:
+            v4 = (
+                cand_norm.replace("://0.0.0.0", "://127.0.0.1")
+                .replace("://[::]", "://127.0.0.1")
+                .replace("://localhost", "://127.0.0.1")
+            )
+            if v4 == "http://127.0.0.1":
+                v4 = "http://127.0.0.1:11434"
+            if v4 not in urls:
+                urls.insert(0, v4)
     if os.name != "nt":
         try:
             out = subprocess.check_output(["ip", "route"], text=True, timeout=2)

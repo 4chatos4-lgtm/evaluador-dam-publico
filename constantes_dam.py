@@ -10,6 +10,7 @@ import re
 import tempfile
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 MODULOS_DAM: dict[str, tuple[str, str]] = {
     "si": ("SI", "Sistemas Informáticos (1º DAM)"),
@@ -58,7 +59,13 @@ def obtener_config_ollama_entorno() -> dict[str, Any]:
     ollama_url = raw_host or DEFAULT_OLLAMA_URL
     if not ollama_url.startswith(("http://", "https://")):
         ollama_url = f"http://{ollama_url}"
-    ollama_url = ollama_url.rstrip("/")
+    partes = urlsplit(ollama_url)
+    host_norm = (partes.hostname or "").strip().lower()
+    if host_norm in ("0.0.0.0", "::"):
+        puerto = partes.port or 11434
+        ollama_url = f"{partes.scheme}://127.0.0.1:{puerto}"
+    else:
+        ollama_url = ollama_url.rstrip("/")
 
     raw_model = os.environ.get("OLLAMA_MODEL", "").strip()
     modelo = raw_model or DEFAULT_OLLAMA_MODEL

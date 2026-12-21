@@ -2510,7 +2510,7 @@ class EvaluadorTests(unittest.TestCase):
             res = generar_documentacion_html(BASE_DIR, out)
             self.assertGreaterEqual(res["paginas"], 25)
             self.assertGreaterEqual(res["simbolos"], 150)
-            self.assertEqual(res["funciones_jsdoc"], 18)
+            self.assertEqual(res["funciones_jsdoc"], 23)
             self.assertEqual(res["archivos_javadoc"], 3)
             self.assertTrue((out / "index.html").is_file())
             self.assertTrue((out / "api" / "index.html").is_file())
