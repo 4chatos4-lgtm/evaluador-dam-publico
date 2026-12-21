@@ -251,6 +251,11 @@ def _recopilar_estado(base_dir: Path = BASE_DIR) -> dict[str, Any]:
     moodle_url = "" if (not moodle_raw or "moodle.ejemplo.es" in moodle_raw.lower()) else moodle_raw
     drive_root_id = str(cfg_m.get("drive_root_folder_id") or os.environ.get("EVALUADOR_DRIVE_ROOT_ID") or "").strip()
     drive_sdas_id = str(cfg_m.get("drive_sdas_folder_id") or os.environ.get("EVALUADOR_DRIVE_SDAS_ID") or "").strip()
+    github_url = str(
+        cfg_m.get("github_url")
+        or os.environ.get("EVALUADOR_GITHUB_URL")
+        or "https://github.com/4chatos4-lgtm/evaluador-dam-publico"
+    ).strip()
 
     return {
         "enlaces": {
@@ -258,6 +263,7 @@ def _recopilar_estado(base_dir: Path = BASE_DIR) -> dict[str, Any]:
             "moodle_url": moodle_url,
             "drive_root_url": f"https://drive.google.com/drive/folders/{drive_root_id}" if drive_root_id else "",
             "drive_sdas_url": f"https://drive.google.com/drive/folders/{drive_sdas_id}" if drive_sdas_id else "",
+            "github_url": github_url,
         },
         "ollama": ollama,
         "pdf_motor": {

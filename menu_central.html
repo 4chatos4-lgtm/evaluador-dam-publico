@@ -519,6 +519,7 @@
       <a id="lnkMoodle" class="hdr-btn" href="#" target="_blank" rel="noopener" style="display:none">Abrir Moodle</a>
       <a id="lnkDrive" class="hdr-btn" href="#" target="_blank" rel="noopener" style="display:none">Google Drive</a>
       <a id="lnkDriveSdas" class="hdr-btn" href="#" target="_blank" rel="noopener" style="display:none">SdAs en Drive</a>
+      <a id="lnkGithub" class="hdr-btn" href="https://github.com/4chatos4-lgtm/evaluador-dam-publico" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
   </header>
 
@@ -890,6 +891,10 @@
           } else {
             lnkS.style.display = "none";
           }
+        }
+        const lnkG = document.getElementById("lnkGithub");
+        if (lnkG && typeof enl.github_url === "string" && /^https?:\/\//i.test(enl.github_url)) {
+          lnkG.href = enl.github_url;
         }
 
         // Ollama
