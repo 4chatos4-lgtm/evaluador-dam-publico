@@ -63,11 +63,32 @@ TAGS_VOID = frozenset({
 
 RE_HEX_COLOR = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 RE_CSS_VAR_DEF = re.compile(r"(--[a-zA-Z0-9_-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\s*;")
+RE_CSS_VAR_REF = re.compile(r"^var\(\s*(--[a-zA-Z0-9_-]+)\s*\)$", re.IGNORECASE)
+RE_CSS_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+RE_CSS_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 RE_OUTLINE_NONE = re.compile(r"outline\s*:\s*(?:none|0)\b", re.IGNORECASE)
 RE_FOCUS_VISIBLE = re.compile(r":focus-visible\b", re.IGNORECASE)
 RE_MOTION = re.compile(r"\b(?:transition|animation)\s*:", re.IGNORECASE)
 RE_REDUCED_MOTION = re.compile(r"prefers-reduced-motion\s*:\s*reduce", re.IGNORECASE)
 RE_ROOT_BLOCK = re.compile(r":root\s*\{([^}]*)\}", re.DOTALL | re.IGNORECASE)
+
+
+def _resolver_color_css(valor: str, vars_css: dict[str, str]) -> str | None:
+    """Resuelve un color CSS sólido (hex, ``var(--...)``, ``white`` o ``black``)."""
+    limpio = valor.strip().lower()
+    if limpio.endswith("!important"):
+        limpio = limpio[: -len("!important")].strip()
+    if limpio == "white":
+        return "#ffffff"
+    if limpio == "black":
+        return "#000000"
+    m_var = RE_CSS_VAR_REF.match(limpio)
+    if m_var:
+        ref = vars_css.get(m_var.group(1).lower())
+        return ref.lower() if ref and RE_HEX_COLOR.match(ref.strip()) else None
+    if RE_HEX_COLOR.match(limpio):
+        return limpio
+    return None
 
 
 def _expandir_hex(color: str) -> tuple[int, int, int] | None:
@@ -213,11 +234,16 @@ class _InspectorHTMLAccesibilidad(HTMLParser):
             except ValueError:
                 pass
 
-        # onclick en elemento no interactivo sin role/tabindex
+        # onclick en elemento no interactivo
         if "onclick" in mapa and t in TAGS_NO_INTERACTIVOS:
             if not mapa.get("role", "").strip() and "tabindex" not in mapa:
                 self.criticos.append(
                     f"{self.nombre}:{linea} [WCAG 2.1.1] <{t}> con onclick sin role ni tabindex (usa <button>)."
+                )
+            elif "onkeydown" not in mapa and "onkeyup" not in mapa:
+                self.avisos.append(
+                    f"{self.nombre}:{linea} [WCAG 2.1.1 / WAVE] <{t}> con onclick inline "
+                    "(manejador dependiente del ratón; usa <button> o addEventListener)."
                 )
 
         # img sin atributo alt
@@ -401,26 +427,76 @@ class _InspectorHTMLAccesibilidad(HTMLParser):
                     f"{self.nombre}:1 [WCAG 2.3.3] hay transiciones/animaciones sin prefers-reduced-motion."
                 )
 
-            # Contraste en variables :root
+            # Contraste en variables :root y por bloque/herencia CSS
+            vars_css: dict[str, str] = {}
             for bloque in RE_ROOT_BLOCK.findall(css_todo):
-                vars_css = {k.lower(): v for k, v in RE_CSS_VAR_DEF.findall(bloque)}
-                for fg_key in ("--text", "--muted"):
-                    fg = vars_css.get(fg_key)
-                    if not fg:
+                for k, v in RE_CSS_VAR_DEF.findall(bloque):
+                    vars_css[k.lower()] = v.lower()
+
+            for fg_key in ("--text", "--muted"):
+                fg = vars_css.get(fg_key)
+                if not fg:
+                    continue
+                for bg_key in ("--bg", "--surface"):
+                    bg = vars_css.get(bg_key)
+                    if not bg:
                         continue
-                    for bg_key in ("--bg", "--surface"):
-                        bg = vars_css.get(bg_key)
-                        if not bg:
-                            continue
-                        try:
-                            ratio = calcular_contraste_wcag(fg, bg)
-                        except ValueError:
-                            continue
-                        if ratio < 4.5:
-                            self.criticos.append(
-                                f"{self.nombre}:1 [WCAG 1.4.3] contraste insuficiente {fg_key} ({fg}) "
-                                f"sobre {bg_key} ({bg}): {ratio:.2f}:1 (< 4.5:1)."
-                            )
+                    try:
+                        ratio = calcular_contraste_wcag(fg, bg)
+                    except ValueError:
+                        continue
+                    if ratio < 4.5:
+                        self.criticos.append(
+                            f"{self.nombre}:1 [WCAG 1.4.3] contraste insuficiente {fg_key} ({fg}) "
+                            f"sobre {bg_key} ({bg}): {ratio:.2f}:1 (< 4.5:1)."
+                        )
+
+            css_sin_comentarios = RE_CSS_COMMENT.sub("", css_todo)
+            reglas_css: list[tuple[str, str | None, str | None]] = []
+            fondos_selector: dict[str, str] = {}
+            for sel_raw, cuerpo in RE_CSS_RULE.findall(css_sin_comentarios):
+                sel_bloque = " ".join(sel_raw.split())
+                if not sel_bloque or sel_bloque.startswith("@") or sel_bloque.lower() == ":root":
+                    continue
+                decls: dict[str, str] = {}
+                for parte in cuerpo.split(";"):
+                    if ":" not in parte:
+                        continue
+                    prop, val = parte.split(":", 1)
+                    decls[prop.strip().lower()] = val.strip()
+                fg = _resolver_color_css(decls["color"], vars_css) if "color" in decls else None
+                bg_raw = decls.get("background-color") or decls.get("background")
+                bg = _resolver_color_css(bg_raw, vars_css) if bg_raw else None
+                for sel_ind in (s.strip() for s in sel_bloque.split(",")):
+                    if not sel_ind or sel_ind.startswith("@"):
+                        continue
+                    reglas_css.append((sel_ind, fg, bg))
+                    if bg and not any(p in sel_ind for p in (":hover", ":active", ":focus")):
+                        fondos_selector[sel_ind] = bg
+
+            vistos_contraste: set[tuple[str, str, str]] = set()
+            for sel_ind, fg, bg in reglas_css:
+                if not fg:
+                    continue
+                bg_efectivo = bg
+                if not bg_efectivo and " " in sel_ind:
+                    padre = sel_ind.rsplit(" ", 1)[0].strip()
+                    bg_efectivo = fondos_selector.get(padre)
+                if not bg_efectivo:
+                    continue
+                clave_c = (sel_ind, fg, bg_efectivo)
+                if clave_c in vistos_contraste:
+                    continue
+                vistos_contraste.add(clave_c)
+                try:
+                    ratio = calcular_contraste_wcag(fg, bg_efectivo)
+                except ValueError:
+                    continue
+                if ratio < 4.5:
+                    self.criticos.append(
+                        f"{self.nombre}:1 [WCAG 1.4.3] contraste insuficiente en '{sel_ind}' "
+                        f"({fg} sobre {bg_efectivo}): {ratio:.2f}:1 (< 4.5:1)."
+                    )
 
         return self.criticos, self.avisos
 

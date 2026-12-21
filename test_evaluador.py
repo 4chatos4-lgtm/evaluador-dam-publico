@@ -3752,14 +3752,30 @@ class EvaluadorTests(unittest.TestCase):
 
         # 2) Detección de fallos críticos en HTML no accesible
         html_malo = (
-            '<html><head><meta name="viewport" content="width=device-width, user-scalable=no"></head>'
+            '<html><head><meta name="viewport" content="width=device-width, user-scalable=no">'
+            '<style>:root { --accent: #2563eb; } .btn-p { background: var(--accent); } '
+            '.btn-p small { color: #dbeafe; }</style></head>'
             '<body><img src="x.png"><input type="text" id="campo1">'
-            '<div onclick="ir()">Pulsa</div><span tabindex="2">Foco</span></body></html>'
+            '<div onclick="ir()">Pulsa</div>'
+            '<div role="dialog" tabindex="-1" onclick="cerrar()">Modal</div>'
+            '<span tabindex="2">Foco</span></body></html>'
         )
-        crit_m, _ = aud_a11y.auditar_html_texto(html_malo, "malo.html")
+        crit_m, avisos_m = aud_a11y.auditar_html_texto(html_malo, "malo.html")
         texto_crit = "\n".join(crit_m)
-        for esperado in ("WCAG 3.1.1", "WCAG 2.4.2", "WCAG 1.4.4", "WCAG 1.3.1", "WCAG 1.1.1", "WCAG 2.4.3", "WCAG 2.1.1"):
+        texto_avisos = "\n".join(avisos_m)
+        for esperado in (
+            "WCAG 3.1.1",
+            "WCAG 2.4.2",
+            "WCAG 1.4.4",
+            "WCAG 1.3.1",
+            "WCAG 1.1.1",
+            "WCAG 2.4.3",
+            "WCAG 2.1.1",
+            "WCAG 1.4.3",
+        ):
             self.assertIn(esperado, texto_crit, msg=f"Falta detección {esperado} en {crit_m}")
+        self.assertIn("'.btn-p small'", texto_crit)
+        self.assertIn("WCAG 2.1.1 / WAVE", texto_avisos, msg=f"Falta aviso onclick inline en {avisos_m}")
 
         # 3) menu_central.html, informe_grupo_profesor.html y docs/html/ sin hallazgos críticos
         _, crit_menu, _ = aud_a11y.auditar_accesibilidad_ruta(BASE_DIR / "menu_central.html")
